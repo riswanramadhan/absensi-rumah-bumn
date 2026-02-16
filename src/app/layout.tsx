@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -12,8 +12,13 @@ export const metadata: Metadata = {
   title: "Sistem Absensi Digital - Rumah BUMN Makassar",
   description: "Sistem absensi digital untuk peserta magang Rumah BUMN Makassar",
   manifest: "/manifest.json",
+};
+
+export const viewport: Viewport = {
   themeColor: "#2563eb",
-  viewport: "width=device-width, initial-scale=1, maximum-scale=1",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({

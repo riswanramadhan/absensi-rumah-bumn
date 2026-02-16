@@ -59,9 +59,9 @@ export function useAttendance(userId?: string) {
       setAttendances(data || []);
 
       // Calculate stats
-      const hadir = (data || []).filter(a => a.status === 'hadir').length;
-      const izin = (data || []).filter(a => a.status === 'izin').length;
-      const sakit = (data || []).filter(a => a.status === 'sakit').length;
+      const hadir = (data || []).filter((a: Attendance) => a.status === 'hadir').length;
+      const izin = (data || []).filter((a: Attendance) => a.status === 'izin').length;
+      const sakit = (data || []).filter((a: Attendance) => a.status === 'sakit').length;
       setStats({
         total_hadir: hadir,
         total_izin: izin,
