@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const leaveType = formData.get('leave_type') as string;
+    const leaveType = formData.get('type') as string;
     const startDate = formData.get('start_date') as string;
     const endDate = formData.get('end_date') as string;
     const reason = formData.get('reason') as string;
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     // Insert leave request
     const { error } = await supabase.from('leave_requests').insert({
       user_id: user.id,
-      leave_type: leaveType,
+      type: leaveType,
       start_date: startDate,
       end_date: endDate,
       reason,
@@ -167,7 +167,7 @@ export async function PATCH(request: NextRequest) {
           attendanceRecords.push({
             user_id: leaveReq.user_id,
             date: dateStr,
-            status: leaveReq.leave_type,
+            status: leaveReq.type,
           });
         }
 

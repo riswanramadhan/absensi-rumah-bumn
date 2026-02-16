@@ -29,8 +29,8 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 // Office location
-const OFFICE_LAT = -4.543093464957402;
-const OFFICE_LNG = 120.2990771240456;
+const OFFICE_LAT = -4.54307486456466;
+const OFFICE_LNG = 120.29894752293002;
 
 // Test accounts
 const ACCOUNTS = [

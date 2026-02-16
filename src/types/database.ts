@@ -43,7 +43,7 @@ export interface Attendance {
 export interface LeaveRequest {
   id: string;
   user_id: string;
-  leave_type: LeaveType;
+  type: LeaveType;
   start_date: string;
   end_date: string;
   reason: string;

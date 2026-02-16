@@ -37,7 +37,7 @@ export default function PengajuanIzinPage() {
     setLoading(true);
     try {
       const formData = new FormData();
-      formData.append('leave_type', leaveType);
+      formData.append('type', leaveType);
       formData.append('start_date', startDate);
       formData.append('end_date', endDate);
       formData.append('reason', reason);

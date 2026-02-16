@@ -83,7 +83,7 @@ export default function IzinPage() {
               <TableBody>
                 {leaveRequests.map((req) => (
                   <TableRow key={req.id}>
-                    <TableCell className="capitalize font-medium">{req.leave_type}</TableCell>
+                    <TableCell className="capitalize font-medium">{req.type}</TableCell>
                     <TableCell>{formatDateTable(req.start_date)}</TableCell>
                     <TableCell>{formatDateTable(req.end_date)}</TableCell>
                     <TableCell className="max-w-[200px] truncate">{req.reason}</TableCell>
