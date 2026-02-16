@@ -7,6 +7,7 @@ import {
   OFFICE_LOCATION,
   type GPSPosition,
 } from '@/utils/gps-validator';
+import { TESTING_MODE } from '@/lib/constants';
 
 interface GeolocationState {
   position: GPSPosition | null;
@@ -37,17 +38,20 @@ export function useGeolocation() {
         OFFICE_LOCATION.radius
       );
 
+      // In testing mode, always valid — show warning instead of error
+      const effectiveValid = TESTING_MODE ? true : result.valid;
+
       setState({
         position,
-        isValid: result.valid,
+        isValid: effectiveValid,
         distance: result.distance,
-        error: result.valid
+        error: effectiveValid
           ? null
           : `Anda berada ${result.distance}m dari kantor. Maksimal ${OFFICE_LOCATION.radius}m.`,
         loading: false,
       });
 
-      return { position, ...result };
+      return { position, valid: effectiveValid, distance: result.distance };
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Gagal mendapatkan lokasi';
       setState({

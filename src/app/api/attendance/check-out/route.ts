@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { format } from 'date-fns';
 import { calculateDistance } from '@/utils/gps-validator';
+import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
 
-const OFFICE_LATITUDE = parseFloat(process.env.NEXT_PUBLIC_OFFICE_LATITUDE || '-5.135399');
-const OFFICE_LONGITUDE = parseFloat(process.env.NEXT_PUBLIC_OFFICE_LONGITUDE || '119.423790');
-const OFFICE_RADIUS = parseInt(process.env.NEXT_PUBLIC_OFFICE_RADIUS || '50');
+const OFFICE_LATITUDE = OFFICE_CONFIG.latitude;
+const OFFICE_LONGITUDE = OFFICE_CONFIG.longitude;
+const OFFICE_RADIUS = OFFICE_CONFIG.radius;
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,9 +29,13 @@ export async function POST(request: NextRequest) {
     // Server-side GPS validation
     const distance = calculateDistance(latitude, longitude, OFFICE_LATITUDE, OFFICE_LONGITUDE);
     if (distance > OFFICE_RADIUS) {
-      return NextResponse.json({
-        error: `Anda berada ${Math.round(distance)}m dari kantor. Maksimal ${OFFICE_RADIUS}m.`,
-      }, { status: 400 });
+      if (TESTING_MODE) {
+        console.warn(`[TESTING MODE] Check-out: user is ${Math.round(distance)}m from office (radius: ${OFFICE_RADIUS}m) — allowing anyway`);
+      } else {
+        return NextResponse.json({
+          error: `Anda berada ${Math.round(distance)}m dari kantor. Maksimal ${OFFICE_RADIUS}m.`,
+        }, { status: 400 });
+      }
     }
 
     // Check if checked in today

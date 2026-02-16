@@ -3,8 +3,10 @@
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { MapPin, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { MapPin, CheckCircle2, XCircle, Loader2, FlaskConical } from 'lucide-react';
 import { OFFICE_LOCATION } from '@/utils/gps-validator';
+import { TESTING_MODE } from '@/lib/constants';
 
 interface LocationCheckerProps {
   onLocationValid: (latitude: number, longitude: number) => void;
@@ -44,6 +46,13 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
             </p>
           </div>
 
+          {TESTING_MODE && (
+            <Badge variant="outline" className="border-amber-500 text-amber-600 gap-1.5">
+              <FlaskConical className="h-3 w-3" />
+              Testing Mode — GPS validation bypassed
+            </Badge>
+          )}
+
           {position && (
             <div className="w-full rounded-lg bg-muted p-3 text-sm">
               <div className="flex items-center gap-2">
@@ -54,6 +63,9 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
                 )}
                 <span>
                   Jarak dari kantor: <strong>{distance}m</strong>
+                  {TESTING_MODE && distance > 200 && (
+                    <span className="ml-1 text-amber-600">(bypassed)</span>
+                  )}
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">

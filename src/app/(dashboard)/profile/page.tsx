@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PageLoading } from '@/components/shared/LoadingSpinner';
+import ProfileLoading from './loading';
 import { UserCircle, Loader2 } from 'lucide-react';
 import type { Profile } from '@/types/database';
 
@@ -32,7 +32,7 @@ export default function ProfilePage() {
     }
   }, [profile]);
 
-  if (!profile) return <PageLoading />;
+  if (!profile) return <ProfileLoading />;
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();

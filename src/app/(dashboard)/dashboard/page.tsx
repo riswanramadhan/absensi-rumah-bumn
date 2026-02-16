@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatTimeShort } from '@/utils/date-formatter';
-import { PageLoading } from '@/components/shared/LoadingSpinner';
+import DashboardLoading from './loading';
 
 export default function DashboardPage() {
   const { profile, loading: authLoading } = useAuth();
@@ -32,7 +32,7 @@ export default function DashboardPage() {
     }
   }, [profile?.id, fetchTodayAttendance, fetchAttendances]);
 
-  if (authLoading || loading) return <PageLoading />;
+  if (authLoading || loading) return <DashboardLoading />;
 
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;

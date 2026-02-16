@@ -1,3 +1,5 @@
+import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
+
 export interface GPSPosition {
   latitude: number;
   longitude: number;
@@ -7,10 +9,7 @@ export interface GPSPosition {
 
 /**
  * Get current GPS position with anti-fake GPS measures
- * - High accuracy mode
- * - No cache (maximumAge: 0)
- * - Timestamp validation
- * - Accuracy validation
+ * In testing mode, accuracy and timestamp checks are relaxed
  */
 export async function getCurrentPosition(): Promise<GPSPosition> {
   if (!navigator.geolocation) {
@@ -20,23 +19,25 @@ export async function getCurrentPosition(): Promise<GPSPosition> {
   return new Promise((resolve, reject) => {
     const options: PositionOptions = {
       enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0, // No cache - prevents fake GPS injection
+      timeout: TESTING_MODE ? 30000 : 10000,
+      maximumAge: TESTING_MODE ? 60000 : 0,
     };
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        // Validate timestamp - reject if older than 5 seconds (stale/cached)
-        const timeDiff = Date.now() - position.timestamp;
-        if (timeDiff > 5000) {
-          reject(new Error('Data GPS terlalu lama, kemungkinan menggunakan fake GPS. Silakan coba lagi.'));
-          return;
-        }
+        if (!TESTING_MODE) {
+          // Validate timestamp - reject if older than 5 seconds (stale/cached)
+          const timeDiff = Date.now() - position.timestamp;
+          if (timeDiff > 5000) {
+            reject(new Error('Data GPS terlalu lama, kemungkinan menggunakan fake GPS. Silakan coba lagi.'));
+            return;
+          }
 
-        // Validate accuracy - reject if accuracy is worse than 200 meters
-        if (position.coords.accuracy > 200) {
-          reject(new Error('Akurasi GPS terlalu rendah (' + Math.round(position.coords.accuracy) + 'm). Pastikan GPS aktif dan sinyal bagus.'));
-          return;
+          // Validate accuracy - reject if accuracy is worse than 200 meters
+          if (position.coords.accuracy > 200) {
+            reject(new Error('Akurasi GPS terlalu rendah (' + Math.round(position.coords.accuracy) + 'm). Pastikan GPS aktif dan sinyal bagus.'));
+            return;
+          }
         }
 
         resolve({
@@ -92,6 +93,7 @@ export function calculateDistance(
 
 /**
  * Check if user is within allowed radius from office
+ * In testing mode, always returns valid: true
  */
 export function isWithinRadius(
   userLat: number,
@@ -102,16 +104,12 @@ export function isWithinRadius(
 ): { valid: boolean; distance: number } {
   const distance = calculateDistance(userLat, userLon, officeLat, officeLon);
   return {
-    valid: distance <= radius,
+    valid: TESTING_MODE ? true : distance <= radius,
     distance: Math.round(distance),
   };
 }
 
 /**
- * Office location configuration
+ * Office location configuration (re-exported from constants)
  */
-export const OFFICE_LOCATION = {
-  latitude: parseFloat(process.env.NEXT_PUBLIC_OFFICE_LATITUDE || '-5.135399'),
-  longitude: parseFloat(process.env.NEXT_PUBLIC_OFFICE_LONGITUDE || '119.423790'),
-  radius: parseInt(process.env.NEXT_PUBLIC_OFFICE_RADIUS || '50'),
-};
+export const OFFICE_LOCATION = OFFICE_CONFIG;

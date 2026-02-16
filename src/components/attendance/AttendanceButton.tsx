@@ -42,8 +42,15 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
   };
 
   const handleCapture = async (imageBlob: Blob) => {
-    setStep('processing');
+    // Optimistic UI: show success immediately
+    setStep('success');
+    toast({
+      title: 'Berhasil!',
+      description: `${title} berhasil dicatat.`,
+      variant: 'success' as 'default',
+    });
 
+    // Process upload in background
     try {
       const formData = new FormData();
       formData.append('photo', imageBlob, 'attendance.jpg');
@@ -63,14 +70,8 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
       if (!response.ok) {
         throw new Error(result.error || 'Gagal melakukan absensi');
       }
-
-      setStep('success');
-      toast({
-        title: 'Berhasil!',
-        description: `${title} berhasil dicatat.`,
-        variant: 'success' as 'default',
-      });
     } catch (err) {
+      // Rollback: show error and return to camera
       setStep('camera');
       toast({
         title: 'Gagal',
