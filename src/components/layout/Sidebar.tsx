@@ -1,0 +1,164 @@
+"use client"
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  LayoutDashboard,
+  Clock,
+  History,
+  FileText,
+  UserCircle,
+  Users,
+  CheckSquare,
+  BarChart3,
+  ClipboardList,
+  X,
+  Building2,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+interface SidebarProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles?: string[];
+}
+
+const navItems: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/absensi', label: 'Absensi', icon: Clock },
+  { href: '/riwayat', label: 'Riwayat Absensi', icon: History },
+  { href: '/izin', label: 'Izin / Sakit', icon: FileText },
+  { href: '/profile', label: 'Profil', icon: UserCircle },
+];
+
+const adminItems: NavItem[] = [
+  { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['admin', 'pimpinan'] },
+  { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['admin', 'pimpinan'] },
+  { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['pimpinan'] },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['pimpinan'] },
+];
+
+export function Sidebar({ open, onClose }: SidebarProps) {
+  const pathname = usePathname();
+  const { profile } = useAuth();
+  const role = profile?.role || 'user';
+
+  const filteredAdminItems = adminItems.filter(
+    item => !item.roles || item.roles.includes(role)
+  );
+
+  return (
+    <>
+      {/* Overlay for mobile */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "fixed left-0 top-0 z-50 flex h-full w-64 flex-col border-r bg-white transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0",
+          open ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        {/* Logo */}
+        <div className="flex h-16 items-center gap-2 border-b px-4">
+          <Building2 className="h-7 w-7 text-primary" />
+          <div>
+            <h2 className="text-sm font-bold text-primary">Rumah BUMN</h2>
+            <p className="text-xs text-muted-foreground">Makassar</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ml-auto lg:hidden"
+            onClick={onClose}
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto p-4">
+          <div className="space-y-1">
+            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Menu Utama
+            </p>
+            {navItems.map((item) => {
+              const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          {filteredAdminItems.length > 0 && (
+            <div className="mt-6 space-y-1">
+              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Admin Panel
+              </p>
+              {filteredAdminItems.map((item) => {
+                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </nav>
+
+        {/* User Info at bottom */}
+        {profile && (
+          <div className="border-t p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                {profile.full_name?.charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="truncate text-sm font-medium">{profile.full_name}</p>
+                <p className="truncate text-xs text-muted-foreground capitalize">{profile.role}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </aside>
+    </>
+  );
+}

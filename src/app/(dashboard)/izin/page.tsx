@@ -1,0 +1,100 @@
+"use client"
+
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { createClient } from '@/lib/supabase/client';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDateTable } from '@/utils/date-formatter';
+import { PageLoading } from '@/components/shared/LoadingSpinner';
+import { FileText, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import type { LeaveRequest } from '@/types/database';
+
+export default function IzinPage() {
+  const { profile } = useAuth();
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const supabase = createClient();
+
+  useEffect(() => {
+    const fetchLeaveRequests = async () => {
+      if (!profile?.id) return;
+      const { data } = await supabase
+        .from('leave_requests')
+        .select('*')
+        .eq('user_id', profile.id)
+        .order('created_at', { ascending: false });
+
+      setLeaveRequests(data || []);
+      setLoading(false);
+    };
+
+    fetchLeaveRequests();
+  }, [profile?.id, supabase]);
+
+  if (loading) return <PageLoading />;
+
+  const statusBadge = (status: string) => {
+    switch (status) {
+      case 'pending': return <Badge variant="warning">Menunggu</Badge>;
+      case 'approved': return <Badge variant="success">Disetujui</Badge>;
+      case 'rejected': return <Badge variant="destructive">Ditolak</Badge>;
+      default: return <Badge>{status}</Badge>;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <FileText className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold">Izin / Sakit</h1>
+        </div>
+        <Button onClick={() => router.push('/izin/pengajuan')}>
+          <Plus className="mr-2 h-4 w-4" />
+          Ajukan Izin/Sakit
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Riwayat Pengajuan</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {leaveRequests.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">
+              Belum ada pengajuan izin/sakit
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tipe</TableHead>
+                  <TableHead>Tanggal Mulai</TableHead>
+                  <TableHead>Tanggal Selesai</TableHead>
+                  <TableHead>Alasan</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {leaveRequests.map((req) => (
+                  <TableRow key={req.id}>
+                    <TableCell className="capitalize font-medium">{req.leave_type}</TableCell>
+                    <TableCell>{formatDateTable(req.start_date)}</TableCell>
+                    <TableCell>{formatDateTable(req.end_date)}</TableCell>
+                    <TableCell className="max-w-[200px] truncate">{req.reason}</TableCell>
+                    <TableCell>{statusBadge(req.status)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

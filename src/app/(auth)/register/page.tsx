@@ -1,0 +1,367 @@
+"use client"
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Building2, Loader2, Eye, EyeOff } from 'lucide-react';
+
+const DIVISIONS = [
+  'Digital Marketing',
+  'Content Creator',
+  'Desain Grafis',
+  'Administrasi',
+  'Keuangan',
+  'Event Organizer',
+  'Hubungan Masyarakat',
+  'Teknologi Informasi',
+  'Pengembangan Bisnis',
+  'Umum',
+];
+
+export default function RegisterPage() {
+  const [formData, setFormData] = useState({
+    full_name: '',
+    username: '',
+    password: '',
+    confirmPassword: '',
+    university: '',
+    semester: '',
+    major: '',
+    birth_place: '',
+    birth_date: '',
+    gender: '',
+    phone: '',
+    address: '',
+    division: '',
+    position: '',
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+  const supabase = createClient();
+
+  const updateForm = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const validateForm = (): string | null => {
+    if (!formData.full_name.trim()) return 'Nama Lengkap wajib diisi';
+    if (!formData.username.trim()) return 'Username wajib diisi';
+    if (formData.username.length < 3) return 'Username minimal 3 karakter';
+    if (formData.password.length < 8) return 'Password minimal 8 karakter';
+    if (formData.password !== formData.confirmPassword) return 'Password tidak cocok';
+    if (!formData.university.trim()) return 'Asal Universitas wajib diisi';
+    if (!formData.semester) return 'Semester wajib diisi';
+    if (!formData.major.trim()) return 'Jurusan wajib diisi';
+    if (!formData.birth_place.trim()) return 'Tempat Lahir wajib diisi';
+    if (!formData.birth_date) return 'Tanggal Lahir wajib diisi';
+    if (!formData.gender) return 'Jenis Kelamin wajib dipilih';
+    if (!formData.phone.trim()) return 'No WhatsApp wajib diisi';
+    if (!formData.address.trim()) return 'Alamat wajib diisi';
+    if (!formData.division) return 'Divisi wajib dipilih';
+    if (!formData.position.trim()) return 'Jabatan wajib diisi';
+    return null;
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationError = validateForm();
+    if (validationError) {
+      toast({ title: 'Validasi Gagal', description: validationError, variant: 'destructive' });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const email = `${formData.username}@absensi.local`;
+
+      // 1. Sign up with Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password: formData.password,
+      });
+
+      if (authError) {
+        if (authError.message.includes('already registered')) {
+          toast({ title: 'Error', description: 'Username sudah terdaftar. Gunakan username lain.', variant: 'destructive' });
+        } else {
+          toast({ title: 'Error', description: authError.message, variant: 'destructive' });
+        }
+        return;
+      }
+
+      if (!authData.user) {
+        toast({ title: 'Error', description: 'Gagal membuat akun', variant: 'destructive' });
+        return;
+      }
+
+      // 2. Create profile
+      const { error: profileError } = await supabase.from('profiles').insert({
+        id: authData.user.id,
+        full_name: formData.full_name.trim(),
+        username: formData.username.trim(),
+        university: formData.university.trim(),
+        semester: parseInt(formData.semester),
+        major: formData.major.trim(),
+        birth_place: formData.birth_place.trim(),
+        birth_date: formData.birth_date,
+        gender: formData.gender,
+        phone: formData.phone.trim(),
+        address: formData.address.trim(),
+        division: formData.division,
+        position: formData.position.trim(),
+        role: 'user',
+      });
+
+      if (profileError) {
+        toast({ title: 'Error', description: 'Gagal menyimpan profil: ' + profileError.message, variant: 'destructive' });
+        return;
+      }
+
+      toast({ title: 'Berhasil!', description: 'Akun berhasil dibuat. Mengalihkan ke dashboard...' });
+      router.push('/dashboard');
+      router.refresh();
+    } catch {
+      toast({ title: 'Error', description: 'Terjadi kesalahan. Silakan coba lagi.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-sky-50 p-4 py-8">
+      <Card className="w-full max-w-2xl shadow-xl">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
+            <Building2 className="h-8 w-8 text-white" />
+          </div>
+          <CardTitle className="text-2xl font-bold text-primary">
+            Daftar Akun Baru
+          </CardTitle>
+          <CardDescription>
+            Sistem Absensi Rumah BUMN Makassar
+          </CardDescription>
+        </CardHeader>
+
+        <form onSubmit={handleRegister}>
+          <CardContent className="space-y-4">
+            {/* Nama & Username */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="full_name">Nama Lengkap *</Label>
+                <Input
+                  id="full_name"
+                  placeholder="Masukkan nama lengkap"
+                  value={formData.full_name}
+                  onChange={(e) => updateForm('full_name', e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="username">Username *</Label>
+                <Input
+                  id="username"
+                  placeholder="Masukkan username"
+                  value={formData.username}
+                  onChange={(e) => updateForm('username', e.target.value.toLowerCase().replace(/\s/g, ''))}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="password">Password * (min 8 karakter)</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Masukkan password"
+                    value={formData.password}
+                    onChange={(e) => updateForm('password', e.target.value)}
+                    required
+                    minLength={8}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full px-3"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Konfirmasi Password *</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Ulangi password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => updateForm('confirmPassword', e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Universitas & Jurusan */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="university">Asal Universitas *</Label>
+                <Input
+                  id="university"
+                  placeholder="Nama universitas"
+                  value={formData.university}
+                  onChange={(e) => updateForm('university', e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="major">Jurusan *</Label>
+                <Input
+                  id="major"
+                  placeholder="Jurusan kuliah"
+                  value={formData.major}
+                  onChange={(e) => updateForm('major', e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="semester">Semester *</Label>
+                <Input
+                  id="semester"
+                  type="number"
+                  min={1}
+                  max={14}
+                  placeholder="Semester"
+                  value={formData.semester}
+                  onChange={(e) => updateForm('semester', e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* TTL & Gender */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="birth_place">Tempat Lahir *</Label>
+                <Input
+                  id="birth_place"
+                  placeholder="Tempat lahir"
+                  value={formData.birth_place}
+                  onChange={(e) => updateForm('birth_place', e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="birth_date">Tanggal Lahir *</Label>
+                <Input
+                  id="birth_date"
+                  type="date"
+                  value={formData.birth_date}
+                  onChange={(e) => updateForm('birth_date', e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Jenis Kelamin *</Label>
+                <Select value={formData.gender} onValueChange={(v) => updateForm('gender', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Laki-laki">Laki-laki</SelectItem>
+                    <SelectItem value="Perempuan">Perempuan</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Phone */}
+            <div className="space-y-2">
+              <Label htmlFor="phone">No WhatsApp *</Label>
+              <Input
+                id="phone"
+                placeholder="08xxxxxxxxxx"
+                value={formData.phone}
+                onChange={(e) => updateForm('phone', e.target.value)}
+                required
+              />
+            </div>
+
+            {/* Address */}
+            <div className="space-y-2">
+              <Label htmlFor="address">Alamat Lengkap *</Label>
+              <Textarea
+                id="address"
+                placeholder="Masukkan alamat lengkap"
+                value={formData.address}
+                onChange={(e) => updateForm('address', e.target.value)}
+                required
+                rows={3}
+              />
+            </div>
+
+            {/* Division & Position */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Divisi *</Label>
+                <Select value={formData.division} onValueChange={(v) => updateForm('division', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih divisi" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DIVISIONS.map(d => (
+                      <SelectItem key={d} value={d}>{d}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="position">Jabatan *</Label>
+                <Input
+                  id="position"
+                  placeholder="Jabatan / posisi"
+                  value={formData.position}
+                  onChange={(e) => updateForm('position', e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex flex-col gap-4">
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Mendaftarkan...
+                </>
+              ) : (
+                'Daftar'
+              )}
+            </Button>
+            <p className="text-center text-sm text-muted-foreground">
+              Sudah punya akun?{' '}
+              <Link href="/login" className="font-medium text-primary hover:underline">
+                Login di sini
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
+    </div>
+  );
+}
