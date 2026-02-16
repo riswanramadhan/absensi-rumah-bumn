@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getTodayDateString } from '@/utils/date-formatter';
 import type { Attendance, AttendanceStats } from '@/types/database';
@@ -14,13 +14,12 @@ export function useAttendance(userId?: string) {
     total_sakit: 0,
     total_days: 0,
   });
-  const [loading, setLoading] = useState(false);
-  const supabase = createClient();
+  const [loading, setLoading] = useState(true);
+  const supabase = useMemo(() => createClient(), []);
 
   // Fetch today's attendance for the user
   const fetchTodayAttendance = useCallback(async () => {
     if (!userId) return;
-    setLoading(true);
     try {
       const today = getTodayDateString();
       const { data } = await supabase
@@ -32,8 +31,6 @@ export function useAttendance(userId?: string) {
       setTodayAttendance(data);
     } catch {
       setTodayAttendance(null);
-    } finally {
-      setLoading(false);
     }
   }, [userId, supabase]);
 

@@ -27,8 +27,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (profile?.id) {
-      fetchTodayAttendance();
-      fetchAttendances();
+      // Fetch both in parallel
+      Promise.all([fetchTodayAttendance(), fetchAttendances()]);
     }
   }, [profile?.id, fetchTodayAttendance, fetchAttendances]);
 
