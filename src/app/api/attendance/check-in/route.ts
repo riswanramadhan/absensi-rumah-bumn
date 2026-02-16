@@ -63,6 +63,8 @@ export async function POST(request: NextRequest) {
       .from('attendance-photos')
       .getPublicUrl(fileName);
 
+    const now = new Date();
+
     // Insert or update attendance record
     if (existingAttendance) {
       const { error } = await supabase
