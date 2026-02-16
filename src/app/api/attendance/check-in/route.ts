@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
           check_in_time: now.toISOString(),
           check_in_latitude: latitude,
           check_in_longitude: longitude,
-          check_in_photo_url: publicUrl,
+          check_in_photo: publicUrl,
         })
         .eq('id', existingAttendance.id);
 
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
           check_in_time: now.toISOString(),
           check_in_latitude: latitude,
           check_in_longitude: longitude,
-          check_in_photo_url: publicUrl,
+          check_in_photo: publicUrl,
           status: 'hadir',
         });
 

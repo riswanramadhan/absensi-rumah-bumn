@@ -29,11 +29,11 @@ export interface Attendance {
   check_in_time: string | null;
   check_in_latitude: number | null;
   check_in_longitude: number | null;
-  check_in_photo_url: string | null;
+  check_in_photo: string | null;
   check_out_time: string | null;
   check_out_latitude: number | null;
   check_out_longitude: number | null;
-  check_out_photo_url: string | null;
+  check_out_photo: string | null;
   status: AttendanceStatus;
   created_at: string;
   // Joined data

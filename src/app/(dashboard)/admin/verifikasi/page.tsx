@@ -135,7 +135,7 @@ export default function VerifikasiPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
-                            {att.check_in_photo_url && (
+                            {att.check_in_photo && (
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <Button variant="outline" size="sm">
@@ -147,11 +147,11 @@ export default function VerifikasiPage() {
                                     <DialogTitle>Foto Check-in - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_in_photo_url} alt="Check-in" className="w-full rounded-lg" />
+                                  <img src={att.check_in_photo} alt="Check-in" className="w-full rounded-lg" />
                                 </DialogContent>
                               </Dialog>
                             )}
-                            {att.check_out_photo_url && (
+                            {att.check_out_photo && (
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <Button variant="outline" size="sm">
@@ -163,7 +163,7 @@ export default function VerifikasiPage() {
                                     <DialogTitle>Foto Check-out - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_out_photo_url} alt="Check-out" className="w-full rounded-lg" />
+                                  <img src={att.check_out_photo} alt="Check-out" className="w-full rounded-lg" />
                                 </DialogContent>
                               </Dialog>
                             )}

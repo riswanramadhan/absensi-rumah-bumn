@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
         check_out_time: now.toISOString(),
         check_out_latitude: latitude,
         check_out_longitude: longitude,
-        check_out_photo_url: publicUrl,
+        check_out_photo: publicUrl,
       })
       .eq('id', existingAttendance.id);
 
