@@ -33,8 +33,8 @@ export async function getCurrentPosition(): Promise<GPSPosition> {
           return;
         }
 
-        // Validate accuracy - reject if accuracy is worse than 50 meters
-        if (position.coords.accuracy > 50) {
+        // Validate accuracy - reject if accuracy is worse than 200 meters
+        if (position.coords.accuracy > 200) {
           reject(new Error('Akurasi GPS terlalu rendah (' + Math.round(position.coords.accuracy) + 'm). Pastikan GPS aktif dan sinyal bagus.'));
           return;
         }

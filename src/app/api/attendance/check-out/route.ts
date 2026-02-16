@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sharp from 'sharp';
 import { createClient } from '@/lib/supabase/server';
 import { format } from 'date-fns';
-import { id as idLocale } from 'date-fns/locale';
 import { calculateDistance } from '@/utils/gps-validator';
 
 const OFFICE_LATITUDE = parseFloat(process.env.NEXT_PUBLIC_OFFICE_LATITUDE || '-5.135399');
@@ -22,8 +20,10 @@ export async function POST(request: NextRequest) {
     const file = formData.get('photo') as File;
     const latitude = parseFloat(formData.get('latitude') as string);
     const longitude = parseFloat(formData.get('longitude') as string);
-    const userName = formData.get('userName') as string;
-    const userPosition = formData.get('userPosition') as string;
+
+    if (!file) {
+      return NextResponse.json({ error: 'Foto wajib disertakan' }, { status: 400 });
+    }
 
     // Server-side GPS validation
     const distance = calculateDistance(latitude, longitude, OFFICE_LATITUDE, OFFICE_LONGITUDE);
@@ -50,36 +50,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Anda sudah melakukan absensi keluar hari ini.' }, { status: 400 });
     }
 
-    // Process photo with watermark
+    // Photo already has watermark from client-side canvas, upload directly
     const buffer = Buffer.from(await file.arrayBuffer());
-    const now = new Date();
-    const dateStr = format(now, "EEEE, dd MMMM yyyy", { locale: idLocale });
-    const timeStr = format(now, "HH:mm:ss") + ' WIB';
-    const locationStr = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-
-    const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-    const watermarkSvg = `<svg width="500" height="180" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100%" height="100%" fill="rgba(0,0,0,0.65)" rx="12"/>
-      <text x="20" y="30" fill="#fff" font-size="16" font-weight="700" font-family="Arial">${escapeXml(dateStr)}</text>
-      <text x="20" y="55" fill="#e5e7eb" font-size="14" font-family="Arial">${escapeXml(timeStr)}</text>
-      <text x="20" y="80" fill="#e5e7eb" font-size="14" font-family="Arial">Lokasi: ${escapeXml(locationStr)}</text>
-      <text x="20" y="105" fill="#e5e7eb" font-size="14" font-family="Arial">${escapeXml(userName)}</text>
-      <text x="20" y="130" fill="#e5e7eb" font-size="14" font-family="Arial">${escapeXml(userPosition)}</text>
-      <text x="20" y="160" fill="#10b981" font-size="13" font-weight="600" font-family="Arial">Verified at Rumah BUMN Makassar</text>
-    </svg>`;
-
-    const processedImage = await sharp(buffer)
-      .resize(1920, null, { fit: 'inside', withoutEnlargement: true })
-      .composite([{ input: Buffer.from(watermarkSvg), gravity: 'southeast' }])
-      .jpeg({ quality: 80, mozjpeg: true })
-      .toBuffer();
 
     // Upload photo
     const fileName = `${user.id}/checkout_${Date.now()}.jpg`;
     const { error: uploadError } = await supabase.storage
       .from('attendance-photos')
-      .upload(fileName, processedImage, { contentType: 'image/jpeg' });
+      .upload(fileName, buffer, { contentType: 'image/jpeg' });
 
     if (uploadError) {
       return NextResponse.json({ error: 'Gagal upload foto' }, { status: 500 });

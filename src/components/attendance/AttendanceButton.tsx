@@ -109,6 +109,10 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
             <CameraCapture
               onCapture={handleCapture}
               onCancel={handleCameraCancel}
+              userName={profile?.full_name || ''}
+              userPosition={profile?.position || ''}
+              latitude={latitude}
+              longitude={longitude}
             />
           </CardContent>
         </Card>
