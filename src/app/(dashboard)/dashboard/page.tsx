@@ -71,10 +71,10 @@ export default function DashboardPage() {
 
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;
-  const isSuperadmin = profile?.role === 'superadmin';
+  const isAdmin = profile?.role === 'administrator_sistem';
 
   const getStatusBadge = () => {
-    if (isSuperadmin) return <Badge variant="secondary">Pimpinan RB</Badge>;
+    if (isAdmin) return <Badge variant="secondary">Administrator Sistem</Badge>;
     if (hasCheckedOut) return <Badge variant="success">✅ Absensi Hari Ini Selesai</Badge>;
     if (hasCheckedIn) return <Badge variant="warning">✅ Sudah Check-in</Badge>;
     return <Badge variant="destructive">Belum Absensi</Badge>;
@@ -115,12 +115,12 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {/* Superadmin doesn't need attendance */}
-          {isSuperadmin ? (
+          {/* Administrator doesn't need attendance */}
+          {isAdmin ? (
             <div className="rounded-lg bg-blue-50 p-4 text-center">
               <Sparkles className="mx-auto h-8 w-8 text-blue-500" />
               <p className="mt-2 font-medium text-blue-700">
-                Pimpinan RB tidak perlu melakukan absensi
+                Administrator Sistem tidak perlu melakukan absensi
               </p>
               <p className="text-sm text-blue-600 mt-1">
                 Gunakan panel admin untuk monitoring dan pengelolaan

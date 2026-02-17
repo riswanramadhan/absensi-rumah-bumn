@@ -17,7 +17,7 @@ export default function AbsensiPage() {
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;
   const isComplete = hasCheckedIn && hasCheckedOut;
-  const isSuperadmin = profile?.role === 'superadmin';
+  const isAdmin = profile?.role === 'administrator_sistem';
 
   if (authLoading || loading) {
     return (
@@ -30,14 +30,14 @@ export default function AbsensiPage() {
     );
   }
 
-  if (isSuperadmin) {
+  if (isAdmin) {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Absensi</h1>
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Sparkles className="h-10 w-10 text-blue-500" />
-            <p className="font-medium text-blue-700">Pimpinan RB tidak perlu melakukan absensi</p>
+            <p className="font-medium text-blue-700">Administrator Sistem tidak perlu melakukan absensi</p>
           </CardContent>
         </Card>
       </div>

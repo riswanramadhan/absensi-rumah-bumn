@@ -35,24 +35,24 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/absensi', label: 'Absensi', icon: Clock, roles: ['user', 'admin'] },
-  { href: '/riwayat', label: 'Riwayat Absensi', icon: History, roles: ['user', 'admin'] },
-  { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['user', 'admin'] },
+  { href: '/absensi', label: 'Absensi', icon: Clock, roles: ['peserta_magang'] },
+  { href: '/riwayat', label: 'Riwayat Absensi', icon: History, roles: ['peserta_magang'] },
+  { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['peserta_magang'] },
   { href: '/profile', label: 'Profil', icon: UserCircle },
 ];
 
 const adminItems: NavItem[] = [
-  { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['admin', 'superadmin'] },
-  { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['admin', 'superadmin'] },
-  { href: '/admin/izin', label: 'Kelola Izin', icon: Send, roles: ['admin', 'superadmin'] },
-  { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['superadmin'] },
-  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['superadmin'] },
+  { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['administrator_sistem'] },
+  { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['administrator_sistem'] },
+  { href: '/admin/izin', label: 'Kelola Izin', icon: Send, roles: ['administrator_sistem'] },
+  { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['administrator_sistem'] },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['administrator_sistem'] },
 ];
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { profile } = useAuth();
-  const role = profile?.role || 'user';
+  const role = profile?.role || 'peserta_magang';
 
   const filteredNavItems = navItems.filter(
     item => !item.roles || item.roles.includes(role)
@@ -161,7 +161,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{profile.full_name}</p>
                 <p className="truncate text-xs text-muted-foreground capitalize">
-                  {profile.role === 'superadmin' ? '👑 Pimpinan RB' : profile.role === 'admin' ? '🛡️ Front Office' : '🎓 Peserta Magang'}
+                  {profile.role === 'administrator_sistem' ? '🛡️ Administrator Sistem' : '🎓 Peserta Magang'}
                 </p>
               </div>
             </div>

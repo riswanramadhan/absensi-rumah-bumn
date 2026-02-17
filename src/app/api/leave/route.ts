@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       .eq('user_id', user.id)
       .eq('start_date', startDate)
       .eq('end_date', endDate)
-      .in('status', ['pending', 'delivered'])
+      .eq('status', 'pending')
       .maybeSingle();
 
     if (existing) {
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Review leave request (admin deliver / superadmin approve/reject)
+// Review leave request (administrator approve/reject)
 export async function PATCH(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -136,14 +136,14 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check role
+    // Check role - only administrator_sistem can review
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
-    if (!profile || !['admin', 'superadmin'].includes(profile.role)) {
+    if (!profile || profile.role !== 'administrator_sistem') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -165,36 +165,10 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Pengajuan tidak ditemukan' }, { status: 404 });
     }
 
-    // Admin action: deliver to superadmin
-    if (action === 'deliver') {
-      if (profile.role !== 'admin') {
-        return NextResponse.json({ error: 'Hanya admin yang bisa mengirim ke superadmin' }, { status: 403 });
-      }
-      if (leaveReq.status !== 'pending') {
-        return NextResponse.json({ error: 'Hanya pengajuan pending yang bisa dikirim' }, { status: 400 });
-      }
-
-      const { error } = await supabase
-        .from('leave_requests')
-        .update({
-          status: 'delivered',
-          delivered_by: user.id,
-          delivered_at: new Date().toISOString(),
-          admin_notes: admin_notes || null,
-        })
-        .eq('id', id);
-
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json({ success: true });
-    }
-
-    // Superadmin action: approve or reject
+    // Administrator action: approve or reject pending requests directly
     if (action === 'approve' || action === 'reject') {
-      if (profile.role !== 'superadmin') {
-        return NextResponse.json({ error: 'Hanya superadmin yang bisa menyetujui/menolak' }, { status: 403 });
-      }
-      if (leaveReq.status !== 'delivered') {
-        return NextResponse.json({ error: 'Pengajuan harus sudah dikirim oleh admin terlebih dahulu' }, { status: 400 });
+      if (leaveReq.status !== 'pending') {
+        return NextResponse.json({ error: 'Hanya pengajuan pending yang bisa diproses' }, { status: 400 });
       }
 
       const newStatus = action === 'approve' ? 'approved' : 'rejected';
@@ -205,7 +179,7 @@ export async function PATCH(request: NextRequest) {
           status: newStatus,
           reviewed_by: user.id,
           reviewed_at: new Date().toISOString(),
-          admin_notes: admin_notes || leaveReq.admin_notes || null,
+          admin_notes: admin_notes || null,
         })
         .eq('id', id);
 

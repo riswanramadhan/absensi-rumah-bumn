@@ -86,10 +86,16 @@ export default function RegisterPage() {
     try {
       const email = `${formData.username}@absensi.local`;
 
-      // 1. Sign up with Supabase Auth
+      // 1. Sign up with Supabase Auth - with auto-confirm
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/dashboard`,
+          data: {
+            username: formData.username,
+          },
+        },
       });
 
       if (authError) {
@@ -121,7 +127,7 @@ export default function RegisterPage() {
         address: formData.address.trim(),
         division: formData.division,
         position: formData.position.trim(),
-        role: 'user',
+        role: 'peserta_magang',
       });
 
       if (profileError) {

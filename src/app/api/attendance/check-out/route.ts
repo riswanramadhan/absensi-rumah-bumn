@@ -23,15 +23,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Superadmin cannot do attendance
+    // Administrator cannot do attendance
     const { data: userProfile } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
-    if (userProfile?.role === 'superadmin') {
-      return NextResponse.json({ error: 'Superadmin tidak dapat melakukan absensi' }, { status: 403 });
+    if (userProfile?.role === 'administrator_sistem') {
+      return NextResponse.json({ error: 'Administrator Sistem tidak dapat melakukan absensi' }, { status: 403 });
     }
 
     const formData = await request.formData();

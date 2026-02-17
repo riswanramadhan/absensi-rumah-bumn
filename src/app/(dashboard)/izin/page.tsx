@@ -70,8 +70,7 @@ export default function IzinPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <Badge variant="warning">⏳ Menunggu Front Office</Badge>;
-      case 'delivered': return <Badge variant="secondary">📨 Diproses Pimpinan RB</Badge>;
+      case 'pending': return <Badge variant="warning">⏳ Menunggu Persetujuan</Badge>;
       case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
       case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -98,9 +97,7 @@ export default function IzinPage() {
           <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
             <Badge variant="outline" className="border-blue-300">Anda Submit</Badge>
             <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Front Office Review</Badge>
-            <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Pimpinan RB Approve</Badge>
+              <Badge variant="outline" className="border-blue-300">Administrator Review</Badge>
             <ArrowRight className="h-3 w-3" />
             <Badge variant="outline" className="border-blue-300">Status Update</Badge>
           </div>

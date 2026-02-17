@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   address TEXT,
   division TEXT NOT NULL DEFAULT 'General',
   position TEXT NOT NULL DEFAULT 'Peserta Magang',
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin', 'superadmin')),
+  role TEXT NOT NULL DEFAULT 'peserta_magang' CHECK (role IN ('peserta_magang', 'administrator_sistem')),
   avatar_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -103,21 +103,21 @@ CREATE POLICY "profiles_update_own" ON public.profiles
 CREATE POLICY "profiles_insert_own" ON public.profiles
   FOR INSERT WITH CHECK (auth.uid() = id);
 
--- Admin/superadmin can update any profile
+-- Admin can update any profile
 CREATE POLICY "profiles_update_admin" ON public.profiles
   FOR UPDATE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
--- Superadmin can delete profiles
-CREATE POLICY "profiles_delete_superadmin" ON public.profiles
+-- Admin can delete profiles
+CREATE POLICY "profiles_delete_admin" ON public.profiles
   FOR DELETE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'superadmin'
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
@@ -126,12 +126,12 @@ CREATE POLICY "profiles_delete_superadmin" ON public.profiles
 CREATE POLICY "attendances_select_own" ON public.attendances
   FOR SELECT USING (auth.uid() = user_id);
 
--- Admin/superadmin can read all attendances
+-- Admin can read all attendances
 CREATE POLICY "attendances_select_admin" ON public.attendances
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
@@ -149,7 +149,7 @@ CREATE POLICY "attendances_insert_admin" ON public.attendances
   FOR INSERT WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
@@ -158,12 +158,12 @@ CREATE POLICY "attendances_insert_admin" ON public.attendances
 CREATE POLICY "leave_requests_select_own" ON public.leave_requests
   FOR SELECT USING (auth.uid() = user_id);
 
--- Admin/superadmin can read all leave requests
+-- Admin can read all leave requests
 CREATE POLICY "leave_requests_select_admin" ON public.leave_requests
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
@@ -171,12 +171,12 @@ CREATE POLICY "leave_requests_select_admin" ON public.leave_requests
 CREATE POLICY "leave_requests_insert_own" ON public.leave_requests
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
--- Admin/superadmin can update leave requests (deliver/approve/reject)
+-- Admin can update leave requests (approve/reject)
 CREATE POLICY "leave_requests_update_admin" ON public.leave_requests
   FOR UPDATE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
+      WHERE id = auth.uid() AND role = 'administrator_sistem'
     )
   );
 
@@ -240,5 +240,5 @@ CREATE TRIGGER set_leave_requests_updated_at
 -- SEED DATA: Create admin user (optional)
 -- Run after creating the auth user via the app or Supabase dashboard
 -- ============================================
--- UPDATE public.profiles SET role = 'superadmin' WHERE username = 'admin';
+-- UPDATE public.profiles SET role = 'administrator_sistem' WHERE username = 'admin';
 -- UPDATE public.profiles SET role = 'admin' WHERE username = 'operator';

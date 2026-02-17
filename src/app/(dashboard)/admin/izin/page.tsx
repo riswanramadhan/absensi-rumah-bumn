@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { formatDateTable } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
-import { Send, CheckCircle, XCircle, Eye, FileText, Search, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle, XCircle, Eye, FileText, Search, Loader2, ArrowRight } from 'lucide-react';
 import type { LeaveRequest } from '@/types/database';
 
 export default function AdminIzinPage() {
@@ -28,8 +28,6 @@ export default function AdminIzinPage() {
   const [adminNotes, setAdminNotes] = useState('');
   const { toast } = useToast();
   const supabase = useMemo(() => createClient(), []);
-
-  const isSuperadmin = profile?.role === 'superadmin';
 
   const fetchLeaveRequests = useCallback(async () => {
     setLoading(true);
@@ -62,7 +60,6 @@ export default function AdminIzinPage() {
           table: 'leave_requests',
         },
         () => {
-          // Refetch on any change
           fetchLeaveRequests();
         }
       )
@@ -73,8 +70,8 @@ export default function AdminIzinPage() {
     };
   }, [supabase, fetchLeaveRequests]);
 
-  const handleAction = async (id: string, action: 'deliver' | 'approve' | 'reject') => {
-    if (processing) return; // Prevent double click
+  const handleAction = async (id: string, action: 'approve' | 'reject') => {
+    if (processing) return;
     setProcessing(id);
     try {
       const response = await fetch('/api/leave', {
@@ -87,7 +84,6 @@ export default function AdminIzinPage() {
       if (!response.ok) throw new Error(result.error);
 
       const actionLabels: Record<string, string> = {
-        deliver: 'Pengajuan berhasil dikirim ke Pimpinan RB',
         approve: 'Pengajuan berhasil disetujui',
         reject: 'Pengajuan berhasil ditolak',
       };
@@ -114,8 +110,7 @@ export default function AdminIzinPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <Badge variant="warning">⏳ Menunggu</Badge>;
-      case 'delivered': return <Badge variant="secondary">📨 Dikirim ke Pimpinan RB</Badge>;
+      case 'pending': return <Badge variant="warning">⏳ Menunggu Persetujuan</Badge>;
       case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
       case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -123,53 +118,8 @@ export default function AdminIzinPage() {
   };
 
   const getActionButtons = (req: LeaveRequest) => {
-    // Admin can deliver pending requests
-    if (profile?.role === 'admin' && req.status === 'pending') {
-      return (
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="outline" className="text-blue-600">
-              <Send className="mr-1 h-3 w-3" /> Kirim ke Pimpinan RB
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Kirim ke Pimpinan RB</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <p className="text-sm text-muted-foreground">
-                Pengajuan izin dari <strong>{(req.profiles as unknown as { full_name: string })?.full_name}</strong> akan
-                dikirim ke Pimpinan RB untuk persetujuan.
-              </p>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Catatan Front Office (opsional)</label>
-                <Textarea
-                  placeholder="Tambahkan catatan jika diperlukan..."
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  rows={3}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Batal</Button>
-              </DialogClose>
-              <Button
-                onClick={() => handleAction(req.id, 'deliver')}
-                disabled={processing === req.id}
-              >
-                {processing === req.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArrowRight className="mr-2 h-4 w-4" />}
-                Kirim
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      );
-    }
-
-    // Superadmin can approve/reject delivered requests
-    if (profile?.role === 'superadmin' && req.status === 'delivered') {
+    // Administrator can approve/reject pending requests directly
+    if (req.status === 'pending') {
       return (
         <div className="flex gap-2">
           <Dialog>
@@ -193,7 +143,7 @@ export default function AdminIzinPage() {
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Catatan (opsional)</label>
                   <Textarea
-                    placeholder="Catatan pimpinan..."
+                    placeholder="Tambahkan catatan..."
                     value={adminNotes}
                     onChange={(e) => setAdminNotes(e.target.value)}
                     rows={2}
@@ -264,16 +214,14 @@ export default function AdminIzinPage() {
   };
 
   return (
-    <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+    <ProtectedRoute allowedRoles={['administrator_sistem']}>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <FileText className="h-6 w-6 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">Kelola Pengajuan Izin</h1>
             <p className="text-sm text-muted-foreground">
-              {isSuperadmin
-                ? 'Setujui atau tolak pengajuan izin dari Front Office'
-                : 'Kirim pengajuan izin ke Pimpinan RB untuk persetujuan'}
+              Setujui atau tolak pengajuan izin dari peserta magang
             </p>
           </div>
         </div>
@@ -283,13 +231,11 @@ export default function AdminIzinPage() {
           <CardContent className="p-4">
             <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan Izin:</p>
             <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
-              <Badge variant="outline" className="border-blue-300">User Submit</Badge>
+              <Badge variant="outline" className="border-blue-300">Peserta Submit</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Front Office Deliver</Badge>
+              <Badge variant="outline" className="border-blue-300">Administrator Approve/Reject</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Pimpinan RB Approve/Reject</Badge>
-              <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Status → User</Badge>
+              <Badge variant="outline" className="border-blue-300">Status → Peserta</Badge>
             </div>
           </CardContent>
         </Card>
@@ -303,7 +249,6 @@ export default function AdminIzinPage() {
             <SelectContent>
               <SelectItem value="all">Semua Status</SelectItem>
               <SelectItem value="pending">Menunggu</SelectItem>
-              <SelectItem value="delivered">Dikirim ke Pimpinan RB</SelectItem>
               <SelectItem value="approved">Disetujui</SelectItem>
               <SelectItem value="rejected">Ditolak</SelectItem>
             </SelectContent>
