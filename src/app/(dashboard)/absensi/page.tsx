@@ -8,16 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LogIn, LogOut, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import { formatTimeShort } from '@/utils/date-formatter';
-import { useEffect } from 'react';
 
 export default function AbsensiPage() {
   const router = useRouter();
   const { profile, loading: authLoading } = useAuth();
-  const { todayAttendance, loading, fetchTodayAttendance } = useAttendance(profile?.id);
-
-  useEffect(() => {
-    if (profile?.id) fetchTodayAttendance();
-  }, [profile?.id, fetchTodayAttendance]);
+  const { todayAttendance, loading } = useAttendance(profile?.id);
 
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;

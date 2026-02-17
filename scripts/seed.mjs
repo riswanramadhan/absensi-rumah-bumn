@@ -180,7 +180,9 @@ async function createSchema() {
       CREATE INDEX IF NOT EXISTS idx_attendances_user_date ON public.attendances(user_id, date);
 
       -- LEAVE REQUESTS TABLE
-      CREATE TABLE IF NOT EXISTS public.leave_requests (
+      CREATE TABLE IF NOT EXISTS public.leave_request      cd c:\Users\RISWAN\absensi-rumah-bumn
+      node scripts/seed.mjs      cd c:\Users\RISWAN\absensi-rumah-bumn
+      node scripts/seed.mjss (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
         type TEXT NOT NULL CHECK (type IN ('izin', 'sakit')),

@@ -49,7 +49,7 @@ function getMotivationalMessage(type: 'checkin' | 'checkout'): string {
 
 export default function DashboardPage() {
   const { profile, loading: authLoading } = useAuth();
-  const { todayAttendance, stats, loading, fetchTodayAttendance, fetchAttendances } = useAttendance(profile?.id);
+  const { todayAttendance, stats, loading, fetchAttendances } = useAttendance(profile?.id);
   const router = useRouter();
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -59,11 +59,13 @@ export default function DashboardPage() {
     return () => clearInterval(timer);
   }, []);
 
+  // Today's attendance is auto-fetched by the hook.
+  // We only need to fetch monthly stats here.
   useEffect(() => {
     if (profile?.id) {
-      Promise.all([fetchTodayAttendance(), fetchAttendances()]);
+      fetchAttendances();
     }
-  }, [profile?.id, fetchTodayAttendance, fetchAttendances]);
+  }, [profile?.id, fetchAttendances]);
 
   if (authLoading || loading) return <DashboardLoading />;
 

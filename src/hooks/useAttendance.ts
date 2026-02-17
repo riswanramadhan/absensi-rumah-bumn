@@ -28,8 +28,8 @@ export function useAttendance(userId?: string) {
         .select('*')
         .eq('user_id', userId)
         .eq('date', today)
-        .single();
-      setTodayAttendance(data);
+        .maybeSingle();
+      setTodayAttendance(data ?? null);
       return data;
     } catch {
       setTodayAttendance(null);
@@ -135,6 +135,39 @@ export function useAttendance(userId?: string) {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [userId, supabase]);
+
+  // Auto-fetch today's attendance when userId becomes available
+  // This ensures `loading` is set to false even on pages that
+  // don't call fetchAttendances (e.g. absensi page)
+  useEffect(() => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const init = async () => {
+      try {
+        const today = getTodayDateString();
+        const { data } = await supabase
+          .from('attendances')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('date', today)
+          .maybeSingle();
+        if (!cancelled) setTodayAttendance(data ?? null);
+      } catch {
+        if (!cancelled) setTodayAttendance(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    init();
+    return () => { cancelled = true; };
   }, [userId, supabase]);
 
   // Light polling fallback (every 30s) to ensure sync
