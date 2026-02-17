@@ -49,9 +49,13 @@ export function formatTimeShort(date: Date | string | null): string {
 
 /**
  * Get current date in YYYY-MM-DD format (for database)
+ * Uses WITA timezone (UTC+8) for consistency
  */
 export function getTodayDateString(): string {
-  return format(new Date(), 'yyyy-MM-dd');
+  const now = new Date();
+  // WITA = UTC+8
+  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+  return wita.toISOString().split('T')[0];
 }
 
 /**

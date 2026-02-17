@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getTodayDateString } from '@/utils/date-formatter';
 import type { Attendance, AttendanceStats } from '@/types/database';
@@ -16,6 +16,7 @@ export function useAttendance(userId?: string) {
   });
   const [loading, setLoading] = useState(true);
   const supabase = useMemo(() => createClient(), []);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Fetch today's attendance for the user
   const fetchTodayAttendance = useCallback(async () => {
@@ -29,8 +30,10 @@ export function useAttendance(userId?: string) {
         .eq('date', today)
         .single();
       setTodayAttendance(data);
+      return data;
     } catch {
       setTodayAttendance(null);
+      return null;
     }
   }, [userId, supabase]);
 
@@ -72,6 +75,81 @@ export function useAttendance(userId?: string) {
     }
   }, [userId, supabase]);
 
+  // Optimistic update for check-in
+  const setOptimisticCheckIn = useCallback((checkInTime: string) => {
+    const today = getTodayDateString();
+    setTodayAttendance(prev => ({
+      id: prev?.id || 'optimistic',
+      user_id: userId || '',
+      date: today,
+      check_in_time: checkInTime,
+      check_in_latitude: null,
+      check_in_longitude: null,
+      check_in_photo: null,
+      check_out_time: prev?.check_out_time || null,
+      check_out_latitude: prev?.check_out_latitude || null,
+      check_out_longitude: prev?.check_out_longitude || null,
+      check_out_photo: prev?.check_out_photo || null,
+      status: 'hadir' as const,
+      created_at: prev?.created_at || new Date().toISOString(),
+    }));
+  }, [userId]);
+
+  // Optimistic update for check-out
+  const setOptimisticCheckOut = useCallback((checkOutTime: string) => {
+    setTodayAttendance(prev => {
+      if (!prev) return prev;
+      return { ...prev, check_out_time: checkOutTime };
+    });
+  }, []);
+
+  // Refetch all data (used after check-in/check-out)
+  const refetchAll = useCallback(async () => {
+    await Promise.all([fetchTodayAttendance(), fetchAttendances()]);
+  }, [fetchTodayAttendance, fetchAttendances]);
+
+  // Set up Supabase real-time subscription for today's attendance
+  useEffect(() => {
+    if (!userId) return;
+
+    const today = getTodayDateString();
+    const channel = supabase
+      .channel(`attendance-${userId}-${today}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'attendances',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload: { new: Record<string, unknown> }) => {
+          const record = payload.new as unknown as Attendance;
+          if (record && record.date === today) {
+            setTodayAttendance(record);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId, supabase]);
+
+  // Light polling fallback (every 30s) to ensure sync
+  useEffect(() => {
+    if (!userId) return;
+
+    pollingRef.current = setInterval(() => {
+      fetchTodayAttendance();
+    }, 30000);
+
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+    };
+  }, [userId, fetchTodayAttendance]);
+
   return {
     todayAttendance,
     attendances,
@@ -79,5 +157,8 @@ export function useAttendance(userId?: string) {
     loading,
     fetchTodayAttendance,
     fetchAttendances,
+    setOptimisticCheckIn,
+    setOptimisticCheckOut,
+    refetchAll,
   };
 }

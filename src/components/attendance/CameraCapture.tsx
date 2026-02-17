@@ -11,6 +11,7 @@ interface CameraCaptureProps {
   userPosition?: string;
   latitude?: number;
   longitude?: number;
+  attendanceType?: 'check-in' | 'check-out';
 }
 
 function formatDate(date: Date): string {
@@ -30,29 +31,68 @@ function drawWatermark(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  info: { userName: string; userPosition: string; latitude: number; longitude: number },
+  info: { userName: string; userPosition: string; latitude: number; longitude: number; attendanceType: string },
 ) {
   const now = new Date();
   const dateStr = formatDate(now);
   const timeStr = formatTime(now);
   const locationStr = `${info.latitude.toFixed(6)}, ${info.longitude.toFixed(6)}`;
+  const statusLabel = info.attendanceType === 'check-out' ? 'ABSENSI KELUAR' : 'ABSENSI MASUK';
 
-  // Responsive sizing based on canvas width
-  const scale = Math.max(width / 1280, 0.5);
-  const fontSize = Math.round(14 * scale);
-  const fontSizeLg = Math.round(16 * scale);
-  const fontSizeBrand = Math.round(15 * scale);
-  const padding = Math.round(16 * scale);
-  const lineHeight = Math.round(22 * scale);
-  const boxHeight = lineHeight * 6 + padding * 2;
-  const boxWidth = Math.min(Math.round(420 * scale), width - 20);
+  // ---- TOP STATUS BANNER (positioned at top to avoid face overlap) ----
+  const bannerScale = Math.max(width / 960, 0.7);
+  const bannerFontSize = Math.round(28 * bannerScale);
+  const bannerPaddingX = Math.round(24 * bannerScale);
+  const bannerPaddingY = Math.round(14 * bannerScale);
+  const bannerColor = info.attendanceType === 'check-out' ? 'rgba(220, 38, 38, 0.85)' : 'rgba(22, 163, 74, 0.85)';
 
-  const x = width - boxWidth - 10;
+  ctx.font = `bold ${bannerFontSize}px Arial, sans-serif`;
+  const bannerTextWidth = ctx.measureText(statusLabel).width;
+  const bannerBoxWidth = bannerTextWidth + bannerPaddingX * 2;
+  const bannerBoxHeight = bannerFontSize + bannerPaddingY * 2;
+  const bannerX = (width - bannerBoxWidth) / 2;
+  const bannerY = Math.round(16 * bannerScale);
+
+  // Draw banner background
+  const bannerRadius = Math.round(12 * bannerScale);
+  ctx.fillStyle = bannerColor;
+  ctx.beginPath();
+  ctx.moveTo(bannerX + bannerRadius, bannerY);
+  ctx.lineTo(bannerX + bannerBoxWidth - bannerRadius, bannerY);
+  ctx.quadraticCurveTo(bannerX + bannerBoxWidth, bannerY, bannerX + bannerBoxWidth, bannerY + bannerRadius);
+  ctx.lineTo(bannerX + bannerBoxWidth, bannerY + bannerBoxHeight - bannerRadius);
+  ctx.quadraticCurveTo(bannerX + bannerBoxWidth, bannerY + bannerBoxHeight, bannerX + bannerBoxWidth - bannerRadius, bannerY + bannerBoxHeight);
+  ctx.lineTo(bannerX + bannerRadius, bannerY + bannerBoxHeight);
+  ctx.quadraticCurveTo(bannerX, bannerY + bannerBoxHeight, bannerX, bannerY + bannerBoxHeight - bannerRadius);
+  ctx.lineTo(bannerX, bannerY + bannerRadius);
+  ctx.quadraticCurveTo(bannerX, bannerY, bannerX + bannerRadius, bannerY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Banner text
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillText(statusLabel, width / 2, bannerY + bannerBoxHeight / 2);
+  ctx.textAlign = 'left';
+
+  // ---- BOTTOM INFO PANEL (positioned at bottom-left to avoid face overlap) ----
+  const scale = Math.max(width / 960, 0.7);
+  const fontSize = Math.round(20 * scale);
+  const fontSizeLg = Math.round(24 * scale);
+  const fontSizeBrand = Math.round(22 * scale);
+  const padding = Math.round(20 * scale);
+  const lineHeight = Math.round(32 * scale);
+  const lines = 6;
+  const boxHeight = lineHeight * lines + padding * 2;
+  const boxWidth = Math.min(Math.round(520 * scale), width - 20);
+
+  const x = 10;
   const y = height - boxHeight - 10;
 
   // Semi-transparent background
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-  const radius = Math.round(10 * scale);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  const radius = Math.round(12 * scale);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
   ctx.lineTo(x + boxWidth - radius, y);
@@ -79,27 +119,33 @@ function drawWatermark(
   ty += lineHeight;
 
   // Time
-  ctx.font = `${fontSize}px Arial, sans-serif`;
-  ctx.fillStyle = '#e5e7eb';
-  ctx.fillText(timeStr, tx, ty);
+  ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(`⏰ ${timeStr}`, tx, ty);
   ty += lineHeight;
 
   // Location
-  ctx.fillText(`Lokasi: ${locationStr}`, tx, ty);
+  ctx.font = `${fontSize}px Arial, sans-serif`;
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillText(`📍 ${locationStr}`, tx, ty);
   ty += lineHeight;
 
   // User name
-  ctx.fillText(info.userName || '-', tx, ty);
+  ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(`👤 ${info.userName || '-'}`, tx, ty);
   ty += lineHeight;
 
   // User position
-  ctx.fillText(info.userPosition || '-', tx, ty);
+  ctx.font = `${fontSize}px Arial, sans-serif`;
+  ctx.fillStyle = '#d1d5db';
+  ctx.fillText(`📋 ${info.userPosition || '-'}`, tx, ty);
   ty += lineHeight;
 
   // Brand
   ctx.font = `bold ${fontSizeBrand}px Arial, sans-serif`;
   ctx.fillStyle = '#10b981';
-  ctx.fillText('Rumah BUMN Makassar', tx, ty);
+  ctx.fillText('🏢 Rumah BUMN Makassar', tx, ty);
 }
 
 export function CameraCapture({
@@ -109,6 +155,7 @@ export function CameraCapture({
   userPosition = '',
   latitude = 0,
   longitude = 0,
+  attendanceType = 'check-in',
 }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -205,6 +252,7 @@ export function CameraCapture({
       userPosition,
       latitude,
       longitude,
+      attendanceType,
     });
 
     canvas.toBlob(
@@ -220,7 +268,7 @@ export function CameraCapture({
       'image/jpeg',
       0.9
     );
-  }, [userName, userPosition, latitude, longitude]);
+  }, [userName, userPosition, latitude, longitude, attendanceType]);
 
   const retake = useCallback(async () => {
     setCapturedImage(null);
@@ -277,14 +325,18 @@ export function CameraCapture({
               className="w-full block"
               style={{ transform: 'scaleX(-1)' }}
             />
+            {/* Status banner overlay */}
+            <div className={`absolute top-3 left-1/2 -translate-x-1/2 rounded-lg px-5 py-2 text-white text-sm font-bold pointer-events-none select-none ${attendanceType === 'check-out' ? 'bg-red-600/85' : 'bg-green-600/85'}`}>
+              {attendanceType === 'check-out' ? 'ABSENSI KELUAR' : 'ABSENSI MASUK'}
+            </div>
             {/* Live watermark overlay (visible on camera preview) */}
-            <div className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-3 py-2 text-white text-[11px] leading-relaxed max-w-[70%] pointer-events-none select-none">
-              <p className="font-bold text-xs">{formatDate(currentTime)}</p>
-              <p className="text-gray-300">{formatTime(currentTime)}</p>
-              <p className="text-gray-300">Lokasi: {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
-              <p className="text-gray-300">{userName || '-'}</p>
-              <p className="text-gray-300">{userPosition || '-'}</p>
-              <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
+            <div className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-4 py-3 text-white text-[13px] leading-relaxed max-w-[75%] pointer-events-none select-none">
+              <p className="font-bold text-sm">{formatDate(currentTime)}</p>
+              <p className="text-yellow-300 font-bold">⏰ {formatTime(currentTime)}</p>
+              <p className="text-gray-300">📍 {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
+              <p className="text-white font-bold">👤 {userName || '-'}</p>
+              <p className="text-gray-300">📋 {userPosition || '-'}</p>
+              <p className="font-bold text-emerald-400">🏢 Rumah BUMN Makassar</p>
             </div>
           </div>
           <div className="mt-4 flex justify-center gap-3">

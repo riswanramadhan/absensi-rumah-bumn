@@ -1,8 +1,8 @@
-export type UserRole = 'user' | 'admin' | 'pimpinan';
+export type UserRole = 'user' | 'admin' | 'superadmin';
 export type Gender = 'Laki-laki' | 'Perempuan';
 export type AttendanceStatus = 'hadir' | 'izin' | 'sakit';
 export type LeaveType = 'izin' | 'sakit';
-export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type LeaveStatus = 'pending' | 'delivered' | 'approved' | 'rejected';
 
 export interface Profile {
   id: string;
@@ -49,12 +49,16 @@ export interface LeaveRequest {
   reason: string;
   attachment_url: string | null;
   status: LeaveStatus;
+  delivered_by: string | null;
+  delivered_at: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  admin_notes: string | null;
   created_at: string;
   // Joined data
   profiles?: Profile;
   reviewer?: Profile;
+  deliverer?: Profile;
 }
 
 export interface GPSPosition {

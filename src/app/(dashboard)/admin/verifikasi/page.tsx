@@ -57,7 +57,7 @@ export default function VerifikasiPage() {
   if (loading && !profile) return <PageLoading />;
 
   return (
-    <ProtectedRoute allowedRoles={['admin', 'pimpinan']}>
+    <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <CheckSquare className="h-6 w-6 text-primary" />

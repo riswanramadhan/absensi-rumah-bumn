@@ -1,15 +1,17 @@
 "use client"
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useAttendance } from '@/hooks/useAttendance';
 import { useToast } from '@/hooks/use-toast';
 import { LocationChecker } from './LocationChecker';
 import { CameraCapture } from './CameraCapture';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
-import { CheckCircle2, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { formatTimeShort } from '@/utils/date-formatter';
 
 interface AttendanceButtonProps {
   type: 'check-in' | 'check-out';
@@ -21,7 +23,10 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
   const [step, setStep] = useState<Step>('location');
   const [latitude, setLatitude] = useState<number>(0);
   const [longitude, setLongitude] = useState<number>(0);
+  const [submitting, setSubmitting] = useState(false);
+  const submittedRef = useRef(false);
   const { profile } = useAuth();
+  const { setOptimisticCheckIn, setOptimisticCheckOut, refetchAll } = useAttendance(profile?.id);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -42,15 +47,14 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
   };
 
   const handleCapture = async (imageBlob: Blob) => {
-    // Optimistic UI: show success immediately
-    setStep('success');
-    toast({
-      title: 'Berhasil!',
-      description: `${title} berhasil dicatat.`,
-      variant: 'success' as 'default',
-    });
+    // Prevent double submission
+    if (submittedRef.current || submitting) return;
+    submittedRef.current = true;
+    setSubmitting(true);
 
-    // Process upload in background
+    // Show processing step
+    setStep('processing');
+
     try {
       const formData = new FormData();
       formData.append('photo', imageBlob, 'attendance.jpg');
@@ -70,8 +74,29 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
       if (!response.ok) {
         throw new Error(result.error || 'Gagal melakukan absensi');
       }
+
+      // Optimistic update — immediately update dashboard state
+      const now = new Date().toISOString();
+      if (type === 'check-in') {
+        setOptimisticCheckIn(now);
+      } else {
+        setOptimisticCheckOut(now);
+      }
+
+      // Show success
+      setStep('success');
+      toast({
+        title: 'Berhasil! ✅',
+        description: `${title} berhasil dicatat.`,
+        variant: 'success' as 'default',
+      });
+
+      // Refetch actual data from server in background
+      refetchAll();
     } catch (err) {
       // Rollback: show error and return to camera
+      submittedRef.current = false;
+      setSubmitting(false);
       setStep('camera');
       toast({
         title: 'Gagal',
@@ -114,6 +139,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
               userPosition={profile?.position || ''}
               latitude={latitude}
               longitude={longitude}
+              attendanceType={type}
             />
           </CardContent>
         </Card>
@@ -126,7 +152,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
             <div className="text-center">
               <p className="font-semibold">Memproses Absensi...</p>
               <p className="text-sm text-muted-foreground">
-                Mengkompresi foto dan menambahkan watermark
+                Mengupload foto dan menyimpan data absensi
               </p>
             </div>
           </CardContent>
@@ -143,6 +169,17 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
               <h3 className="text-xl font-bold text-green-700">{title} Berhasil!</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Data absensi Anda telah dicatat dengan sukses
+              </p>
+              <p className="mt-1 text-sm font-medium text-green-600">
+                🕒 Waktu: {formatTimeShort(new Date().toISOString())}
+              </p>
+            </div>
+            <div className="rounded-lg bg-amber-50 p-3 flex items-start gap-2 w-full max-w-sm">
+              <Sparkles className="h-5 w-5 mt-0.5 text-amber-500" />
+              <p className="text-sm text-amber-700">
+                {type === 'check-in'
+                  ? 'Semangat bekerja hari ini! Kamu pasti bisa! 💪'
+                  : 'Kerja hari ini luar biasa! Istirahat yang cukup ya! 🌙'}
               </p>
             </div>
             <Button onClick={() => router.push('/dashboard')} className="mt-4">

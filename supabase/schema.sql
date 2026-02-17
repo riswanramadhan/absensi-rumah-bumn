@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   address TEXT,
   division TEXT NOT NULL DEFAULT 'General',
   position TEXT NOT NULL DEFAULT 'Peserta Magang',
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin', 'pimpinan')),
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin', 'superadmin')),
   avatar_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -65,8 +65,10 @@ CREATE TABLE IF NOT EXISTS public.leave_requests (
   end_date DATE NOT NULL,
   reason TEXT NOT NULL,
   attachment_url TEXT,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'delivered', 'approved', 'rejected')),
   admin_notes TEXT,
+  delivered_by UUID REFERENCES public.profiles(id),
+  delivered_at TIMESTAMPTZ,
   reviewed_by UUID REFERENCES public.profiles(id),
   reviewed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -101,21 +103,21 @@ CREATE POLICY "profiles_update_own" ON public.profiles
 CREATE POLICY "profiles_insert_own" ON public.profiles
   FOR INSERT WITH CHECK (auth.uid() = id);
 
--- Admin/pimpinan can update any profile
+-- Admin/superadmin can update any profile
 CREATE POLICY "profiles_update_admin" ON public.profiles
   FOR UPDATE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'pimpinan')
+      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
     )
   );
 
--- Pimpinan can delete profiles
-CREATE POLICY "profiles_delete_pimpinan" ON public.profiles
+-- Superadmin can delete profiles
+CREATE POLICY "profiles_delete_superadmin" ON public.profiles
   FOR DELETE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'pimpinan'
+      WHERE id = auth.uid() AND role = 'superadmin'
     )
   );
 
@@ -124,12 +126,12 @@ CREATE POLICY "profiles_delete_pimpinan" ON public.profiles
 CREATE POLICY "attendances_select_own" ON public.attendances
   FOR SELECT USING (auth.uid() = user_id);
 
--- Admin/pimpinan can read all attendances
+-- Admin/superadmin can read all attendances
 CREATE POLICY "attendances_select_admin" ON public.attendances
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'pimpinan')
+      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
     )
   );
 
@@ -147,7 +149,7 @@ CREATE POLICY "attendances_insert_admin" ON public.attendances
   FOR INSERT WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'pimpinan')
+      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
     )
   );
 
@@ -156,12 +158,12 @@ CREATE POLICY "attendances_insert_admin" ON public.attendances
 CREATE POLICY "leave_requests_select_own" ON public.leave_requests
   FOR SELECT USING (auth.uid() = user_id);
 
--- Admin/pimpinan can read all leave requests
+-- Admin/superadmin can read all leave requests
 CREATE POLICY "leave_requests_select_admin" ON public.leave_requests
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'pimpinan')
+      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
     )
   );
 
@@ -169,12 +171,12 @@ CREATE POLICY "leave_requests_select_admin" ON public.leave_requests
 CREATE POLICY "leave_requests_insert_own" ON public.leave_requests
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
--- Admin/pimpinan can update leave requests (approve/reject)
+-- Admin/superadmin can update leave requests (deliver/approve/reject)
 CREATE POLICY "leave_requests_update_admin" ON public.leave_requests
   FOR UPDATE USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'pimpinan')
+      WHERE id = auth.uid() AND role IN ('admin', 'superadmin')
     )
   );
 
@@ -238,5 +240,5 @@ CREATE TRIGGER set_leave_requests_updated_at
 -- SEED DATA: Create admin user (optional)
 -- Run after creating the auth user via the app or Supabase dashboard
 -- ============================================
--- UPDATE public.profiles SET role = 'pimpinan' WHERE username = 'admin';
+-- UPDATE public.profiles SET role = 'superadmin' WHERE username = 'admin';
 -- UPDATE public.profiles SET role = 'admin' WHERE username = 'operator';

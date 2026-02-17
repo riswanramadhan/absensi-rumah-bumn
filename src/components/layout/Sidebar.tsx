@@ -16,6 +16,8 @@ import {
   ClipboardList,
   X,
   Building2,
+  Shield,
+  Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -33,23 +35,28 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/absensi', label: 'Absensi', icon: Clock },
-  { href: '/riwayat', label: 'Riwayat Absensi', icon: History },
-  { href: '/izin', label: 'Izin / Sakit', icon: FileText },
+  { href: '/absensi', label: 'Absensi', icon: Clock, roles: ['user', 'admin'] },
+  { href: '/riwayat', label: 'Riwayat Absensi', icon: History, roles: ['user', 'admin'] },
+  { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['user', 'admin'] },
   { href: '/profile', label: 'Profil', icon: UserCircle },
 ];
 
 const adminItems: NavItem[] = [
-  { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['admin', 'pimpinan'] },
-  { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['admin', 'pimpinan'] },
-  { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['pimpinan'] },
-  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['pimpinan'] },
+  { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['admin', 'superadmin'] },
+  { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['admin', 'superadmin'] },
+  { href: '/admin/izin', label: 'Kelola Izin', icon: Send, roles: ['admin', 'superadmin'] },
+  { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['superadmin'] },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, roles: ['superadmin'] },
 ];
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { profile } = useAuth();
   const role = profile?.role || 'user';
+
+  const filteredNavItems = navItems.filter(
+    item => !item.roles || item.roles.includes(role)
+  );
 
   const filteredAdminItems = adminItems.filter(
     item => !item.roles || item.roles.includes(role)
@@ -95,7 +102,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Menu Utama
             </p>
-            {navItems.map((item) => {
+            {filteredNavItems.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               return (
                 <Link
@@ -153,7 +160,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{profile.full_name}</p>
-                <p className="truncate text-xs text-muted-foreground capitalize">{profile.role}</p>
+                <p className="truncate text-xs text-muted-foreground capitalize">
+                  {profile.role === 'superadmin' ? '👑 Superadmin' : profile.role === 'admin' ? '🛡️ Admin' : profile.role}
+                </p>
               </div>
             </div>
           </div>

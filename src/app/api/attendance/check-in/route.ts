@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { format } from 'date-fns';
 import { calculateDistance } from '@/utils/gps-validator';
 import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
 
 const OFFICE_LATITUDE = OFFICE_CONFIG.latitude;
 const OFFICE_LONGITUDE = OFFICE_CONFIG.longitude;
 const OFFICE_RADIUS = OFFICE_CONFIG.radius;
+
+// Get today's date in WITA (UTC+8) timezone
+function getTodayWITA(): string {
+  const now = new Date();
+  // WITA is UTC+8
+  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+  return wita.toISOString().split('T')[0];
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +22,17 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Superadmin cannot do attendance
+    const { data: userProfile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (userProfile?.role === 'superadmin') {
+      return NextResponse.json({ error: 'Superadmin tidak dapat melakukan absensi' }, { status: 403 });
     }
 
     const formData = await request.formData();
@@ -38,8 +56,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check if already checked in today
-    const today = format(new Date(), 'yyyy-MM-dd');
+    // Check if already checked in today (use WITA timezone)
+    const today = getTodayWITA();
     const { data: existingAttendance } = await supabase
       .from('attendances')
       .select('*')

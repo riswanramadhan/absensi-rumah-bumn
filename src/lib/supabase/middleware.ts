@@ -49,6 +49,12 @@ export async function updateSession(request: NextRequest) {
     url.pathname.startsWith('/profile') ||
     url.pathname.startsWith('/admin');
 
+  // Superadmin should not access attendance pages
+  if (user && isProtectedRoute) {
+    // We can't check the role in middleware without an extra DB call,
+    // so we let the client-side ProtectedRoute + Sidebar handle this.
+  }
+
   // If user is not authenticated and trying to access protected route
   if (!user && isProtectedRoute) {
     const loginUrl = request.nextUrl.clone();
