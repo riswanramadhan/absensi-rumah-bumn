@@ -75,7 +75,7 @@ export default function RekapPage() {
   };
 
   return (
-    <ProtectedRoute allowedRoles={['administrator_sistem']}>
+    <ProtectedRoute allowedRoles={['administrator_sistem', 'pimpinan_sistem']}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

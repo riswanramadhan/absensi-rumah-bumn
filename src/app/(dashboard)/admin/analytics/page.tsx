@@ -129,7 +129,7 @@ export default function AnalyticsPage() {
   ];
 
   return (
-    <ProtectedRoute allowedRoles={['administrator_sistem']}>
+    <ProtectedRoute allowedRoles={['administrator_sistem', 'pimpinan_sistem']}>
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">

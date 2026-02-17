@@ -89,13 +89,14 @@ export default function UsersPage() {
 
   const roleBadge = (role: string) => {
     switch (role) {
+      case 'pimpinan_sistem': return <Badge variant="secondary">👑 Pimpinan Sistem</Badge>;
       case 'administrator_sistem': return <Badge>🛡️ Administrator Sistem</Badge>;
       default: return <Badge variant="outline">🎓 Peserta Magang</Badge>;
     }
   };
 
   return (
-    <ProtectedRoute allowedRoles={['administrator_sistem']}>
+    <ProtectedRoute allowedRoles={['pimpinan_sistem']}>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <Users className="h-6 w-6 text-primary" />
@@ -161,6 +162,7 @@ export default function UsersPage() {
                                     <SelectContent>
                                       <SelectItem value="peserta_magang">Peserta Magang</SelectItem>
                                       <SelectItem value="administrator_sistem">Administrator Sistem</SelectItem>
+                                      <SelectItem value="pimpinan_sistem">Pimpinan Sistem</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 </div>

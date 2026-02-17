@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { formatDateTable } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
-import { CheckCircle, XCircle, Eye, FileText, Search, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle, PauseCircle, Eye, FileText, Search, Loader2, ArrowRight } from 'lucide-react';
 import type { LeaveRequest } from '@/types/database';
 
 export default function AdminIzinPage() {
@@ -26,6 +26,7 @@ export default function AdminIzinPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [processing, setProcessing] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
+  const [holdNote, setHoldNote] = useState('');
   const { toast } = useToast();
   const supabase = useMemo(() => createClient(), []);
 
@@ -70,26 +71,38 @@ export default function AdminIzinPage() {
     };
   }, [supabase, fetchLeaveRequests]);
 
-  const handleAction = async (id: string, action: 'approve' | 'reject') => {
+  const handleAction = async (id: string, action: 'verify' | 'hold') => {
     if (processing) return;
+
+    if (action === 'hold' && !holdNote.trim()) {
+      toast({ title: 'Gagal', description: 'Catatan alasan hold wajib diisi', variant: 'destructive' });
+      return;
+    }
+
     setProcessing(id);
     try {
       const response = await fetch('/api/leave', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, action, admin_notes: adminNotes }),
+        body: JSON.stringify({
+          id,
+          action,
+          admin_notes: adminNotes,
+          hold_note: holdNote,
+        }),
       });
 
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
 
       const actionLabels: Record<string, string> = {
-        approve: 'Pengajuan berhasil disetujui',
-        reject: 'Pengajuan berhasil ditolak',
+        verify: 'Pengajuan berhasil diverifikasi, menunggu approval pimpinan',
+        hold: 'Pengajuan di-hold',
       };
 
       toast({ title: 'Berhasil! ✅', description: actionLabels[action] });
       setAdminNotes('');
+      setHoldNote('');
       fetchLeaveRequests();
     } catch (err) {
       toast({
@@ -110,7 +123,9 @@ export default function AdminIzinPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <Badge variant="warning">⏳ Menunggu Persetujuan</Badge>;
+      case 'pending_verifikasi': return <Badge variant="warning">⏳ Menunggu Verifikasi</Badge>;
+      case 'hold': return <Badge variant="secondary">⏸️ Di-hold</Badge>;
+      case 'verified': return <Badge className="bg-blue-600">✔️ Terverifikasi</Badge>;
       case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
       case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -118,28 +133,32 @@ export default function AdminIzinPage() {
   };
 
   const getActionButtons = (req: LeaveRequest) => {
-    // Administrator can approve/reject pending requests directly
-    if (req.status === 'pending') {
+    // Administrator can verify or hold pending_verifikasi requests
+    if (req.status === 'pending_verifikasi') {
       return (
         <div className="flex gap-2">
           <Dialog>
             <DialogTrigger asChild>
               <Button size="sm" variant="outline" className="text-green-600">
-                <CheckCircle className="mr-1 h-3 w-3" /> Setujui
+                <CheckCircle className="mr-1 h-3 w-3" /> Verifikasi
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Setujui Pengajuan</DialogTitle>
+                <DialogTitle>Verifikasi Pengajuan</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <p className="text-sm">
-                  Setujui izin <strong>{req.type}</strong> dari{' '}
+                  Verifikasi izin <strong>{req.type}</strong> dari{' '}
                   <strong>{(req.profiles as unknown as { full_name: string })?.full_name}</strong>?
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Tanggal: {formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}
                 </p>
+                <div className="rounded-lg bg-muted p-3">
+                  <p className="text-sm font-medium mb-1">Alasan:</p>
+                  <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
+                </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Catatan (opsional)</label>
                   <Textarea
@@ -149,18 +168,21 @@ export default function AdminIzinPage() {
                     rows={2}
                   />
                 </div>
+                <p className="text-xs text-blue-600">
+                  Setelah diverifikasi, pengajuan akan diteruskan ke Pimpinan Sistem untuk approval final.
+                </p>
               </div>
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="outline">Batal</Button>
                 </DialogClose>
                 <Button
-                  onClick={() => handleAction(req.id, 'approve')}
+                  onClick={() => handleAction(req.id, 'verify')}
                   disabled={processing === req.id}
                   className="bg-green-600 hover:bg-green-700"
                 >
                   {processing === req.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
-                  Setujui
+                  Verifikasi
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -168,25 +190,29 @@ export default function AdminIzinPage() {
 
           <Dialog>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="text-red-600">
-                <XCircle className="mr-1 h-3 w-3" /> Tolak
+              <Button size="sm" variant="outline" className="text-yellow-600">
+                <PauseCircle className="mr-1 h-3 w-3" /> Hold
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Tolak Pengajuan</DialogTitle>
+                <DialogTitle>Hold Pengajuan</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <p className="text-sm">
-                  Tolak izin <strong>{req.type}</strong> dari{' '}
+                  Tahan izin <strong>{req.type}</strong> dari{' '}
                   <strong>{(req.profiles as unknown as { full_name: string })?.full_name}</strong>?
                 </p>
+                <div className="rounded-lg bg-muted p-3">
+                  <p className="text-sm font-medium mb-1">Alasan Pengajuan:</p>
+                  <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
+                </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Alasan Penolakan</label>
+                  <label className="text-sm font-medium">Alasan Hold (wajib) *</label>
                   <Textarea
-                    placeholder="Berikan alasan penolakan..."
-                    value={adminNotes}
-                    onChange={(e) => setAdminNotes(e.target.value)}
+                    placeholder="Berikan alasan mengapa pengajuan ini di-hold..."
+                    value={holdNote}
+                    onChange={(e) => setHoldNote(e.target.value)}
                     rows={3}
                   />
                 </div>
@@ -196,16 +222,57 @@ export default function AdminIzinPage() {
                   <Button variant="outline">Batal</Button>
                 </DialogClose>
                 <Button
-                  variant="destructive"
-                  onClick={() => handleAction(req.id, 'reject')}
-                  disabled={processing === req.id}
+                  variant="secondary"
+                  onClick={() => handleAction(req.id, 'hold')}
+                  disabled={processing === req.id || !holdNote.trim()}
                 >
-                  {processing === req.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <XCircle className="mr-2 h-4 w-4" />}
-                  Tolak
+                  {processing === req.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PauseCircle className="mr-2 h-4 w-4" />}
+                  Hold
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
+        </div>
+      );
+    }
+
+    // Show hold info
+    if (req.status === 'hold') {
+      const holdByProfile = req.hold_by_profile as unknown as { full_name: string } | undefined;
+      return (
+        <div className="text-xs text-yellow-700">
+          <p>Di-hold oleh: {holdByProfile?.full_name || '-'}</p>
+          <p className="mt-1">Alasan: {req.hold_note}</p>
+        </div>
+      );
+    }
+
+    // Show verified info
+    if (req.status === 'verified') {
+      const verifiedByProfile = req.verified_by_profile as unknown as { full_name: string } | undefined;
+      return (
+        <span className="text-xs text-blue-600">
+          Diverifikasi oleh: {verifiedByProfile?.full_name || '-'}
+        </span>
+      );
+    }
+
+    // Show approved/rejected info
+    if (req.status === 'approved') {
+      const approvedByProfile = req.approved_by_profile as unknown as { full_name: string } | undefined;
+      return (
+        <span className="text-xs text-green-600">
+          Disetujui oleh: {approvedByProfile?.full_name || '-'}
+        </span>
+      );
+    }
+
+    if (req.status === 'rejected') {
+      const rejectedByProfile = req.rejected_by_profile as unknown as { full_name: string } | undefined;
+      return (
+        <div className="text-xs text-red-600">
+          <p>Ditolak oleh: {rejectedByProfile?.full_name || '-'}</p>
+          {req.rejection_reason && <p className="mt-1">Alasan: {req.rejection_reason}</p>}
         </div>
       );
     }
@@ -221,7 +288,7 @@ export default function AdminIzinPage() {
           <div>
             <h1 className="text-2xl font-bold">Kelola Pengajuan Izin</h1>
             <p className="text-sm text-muted-foreground">
-              Setujui atau tolak pengajuan izin dari peserta magang
+              Verifikasi atau hold pengajuan izin dari peserta magang
             </p>
           </div>
         </div>
@@ -229,13 +296,13 @@ export default function AdminIzinPage() {
         {/* Flow Info */}
         <Card className="bg-blue-50 border-blue-200">
           <CardContent className="p-4">
-            <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan Izin:</p>
+            <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan Izin (Bertingkat):</p>
             <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
-              <Badge variant="outline" className="border-blue-300">Peserta Submit</Badge>
+              <Badge variant="outline" className="border-blue-300">1. Peserta Submit</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Administrator Approve/Reject</Badge>
+              <Badge variant="outline" className="border-blue-300 bg-blue-100">2. Admin Verifikasi/Hold</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Status → Peserta</Badge>
+              <Badge variant="outline" className="border-blue-300">3. Pimpinan Approve/Reject</Badge>
             </div>
           </CardContent>
         </Card>
@@ -248,7 +315,9 @@ export default function AdminIzinPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Semua Status</SelectItem>
-              <SelectItem value="pending">Menunggu</SelectItem>
+              <SelectItem value="pending_verifikasi">Menunggu Verifikasi</SelectItem>
+              <SelectItem value="hold">Di-hold</SelectItem>
+              <SelectItem value="verified">Terverifikasi</SelectItem>
               <SelectItem value="approved">Disetujui</SelectItem>
               <SelectItem value="rejected">Ditolak</SelectItem>
             </SelectContent>
@@ -289,7 +358,7 @@ export default function AdminIzinPage() {
                       <TableHead>Alasan</TableHead>
                       <TableHead>Lampiran</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Aksi</TableHead>
+                      <TableHead>Aksi / Info</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -303,7 +372,9 @@ export default function AdminIzinPage() {
                           <TableCell className="whitespace-nowrap">
                             {formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}
                           </TableCell>
-                          <TableCell className="max-w-[200px] truncate">{req.reason}</TableCell>
+                          <TableCell className="max-w-[300px]">
+                            <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
+                          </TableCell>
                           <TableCell>
                             {req.attachment_url ? (
                               <a href={req.attachment_url} target="_blank" rel="noopener noreferrer">
@@ -316,7 +387,7 @@ export default function AdminIzinPage() {
                             )}
                           </TableCell>
                           <TableCell>{statusBadge(req.status)}</TableCell>
-                          <TableCell>{getActionButtons(req)}</TableCell>
+                          <TableCell className="min-w-[200px]">{getActionButtons(req)}</TableCell>
                         </TableRow>
                       );
                     })}

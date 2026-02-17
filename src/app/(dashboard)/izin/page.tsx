@@ -25,13 +25,13 @@ export default function IzinPage() {
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from('leave_requests')
-      .select('*')
-      .eq('user_id', profile.id)
-      .order('created_at', { ascending: false });
-
-    setLeaveRequests(data || []);
+    try {
+      const response = await fetch('/api/leave');
+      const result = await response.json();
+      setLeaveRequests(result.data || []);
+    } catch {
+      setLeaveRequests([]);
+    }
     setLoading(false);
   };
 
@@ -70,10 +70,53 @@ export default function IzinPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <Badge variant="warning">⏳ Menunggu Persetujuan</Badge>;
+      case 'pending_verifikasi': return <Badge variant="warning">⏳ Menunggu Verifikasi</Badge>;
+      case 'hold': return <Badge variant="secondary">⏸️ Di-hold</Badge>;
+      case 'verified': return <Badge className="bg-blue-600 text-white">✔️ Diverifikasi, Menunggu Approval</Badge>;
       case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
       case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
+    }
+  };
+
+  const getStatusDetail = (req: LeaveRequest) => {
+    const holdByProfile = req.hold_by_profile as unknown as { full_name: string } | undefined;
+    const verifiedByProfile = req.verified_by_profile as unknown as { full_name: string } | undefined;
+    const approvedByProfile = req.approved_by_profile as unknown as { full_name: string } | undefined;
+    const rejectedByProfile = req.rejected_by_profile as unknown as { full_name: string } | undefined;
+
+    switch (req.status) {
+      case 'hold':
+        return (
+          <div className="mt-1 rounded bg-yellow-50 p-2 text-xs text-yellow-800">
+            <p><strong>Di-hold oleh:</strong> {holdByProfile?.full_name || '-'}</p>
+            <p className="mt-1"><strong>Alasan:</strong> {req.hold_note || '-'}</p>
+          </div>
+        );
+      case 'verified':
+        return (
+          <div className="mt-1 rounded bg-blue-50 p-2 text-xs text-blue-800">
+            <p><strong>Diverifikasi oleh:</strong> {verifiedByProfile?.full_name || '-'}</p>
+            <p className="mt-1">Menunggu approval dari Pimpinan Sistem</p>
+          </div>
+        );
+      case 'approved':
+        return (
+          <div className="mt-1 rounded bg-green-50 p-2 text-xs text-green-800">
+            <p><strong>Disetujui oleh:</strong> {approvedByProfile?.full_name || '-'}</p>
+          </div>
+        );
+      case 'rejected':
+        return (
+          <div className="mt-1 rounded bg-red-50 p-2 text-xs text-red-800">
+            <p><strong>Ditolak oleh:</strong> {rejectedByProfile?.full_name || '-'}</p>
+            {req.rejection_reason && (
+              <p className="mt-1"><strong>Alasan:</strong> {req.rejection_reason}</p>
+            )}
+          </div>
+        );
+      default:
+        return null;
     }
   };
 
@@ -93,13 +136,13 @@ export default function IzinPage() {
       {/* Flow Info */}
       <Card className="bg-blue-50 border-blue-200">
         <CardContent className="p-4">
-          <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan:</p>
+          <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan (Bertingkat):</p>
           <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
-            <Badge variant="outline" className="border-blue-300">Anda Submit</Badge>
+            <Badge variant="outline" className="border-blue-300">1. Anda Submit</Badge>
             <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Administrator Review</Badge>
+            <Badge variant="outline" className="border-blue-300">2. Admin Verifikasi</Badge>
             <ArrowRight className="h-3 w-3" />
-            <Badge variant="outline" className="border-blue-300">Status Update</Badge>
+            <Badge variant="outline" className="border-blue-300">3. Pimpinan Approve</Badge>
           </div>
         </CardContent>
       </Card>
@@ -121,7 +164,7 @@ export default function IzinPage() {
                   <TableHead>Tanggal Mulai</TableHead>
                   <TableHead>Tanggal Selesai</TableHead>
                   <TableHead>Alasan</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Status & Detail</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,8 +173,13 @@ export default function IzinPage() {
                     <TableCell className="capitalize font-medium">{req.type}</TableCell>
                     <TableCell>{formatDateTable(req.start_date)}</TableCell>
                     <TableCell>{formatDateTable(req.end_date)}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{req.reason}</TableCell>
-                    <TableCell>{statusBadge(req.status)}</TableCell>
+                    <TableCell className="max-w-[300px]">
+                      <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
+                    </TableCell>
+                    <TableCell className="min-w-[220px]">
+                      {statusBadge(req.status)}
+                      {getStatusDetail(req)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

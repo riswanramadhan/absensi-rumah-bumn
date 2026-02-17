@@ -1,8 +1,8 @@
-export type UserRole = 'peserta_magang' | 'administrator_sistem';
+export type UserRole = 'peserta_magang' | 'administrator_sistem' | 'pimpinan_sistem';
 export type Gender = 'Laki-laki' | 'Perempuan';
 export type AttendanceStatus = 'hadir' | 'izin' | 'sakit';
 export type LeaveType = 'izin' | 'sakit';
-export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type LeaveStatus = 'pending_verifikasi' | 'hold' | 'verified' | 'approved' | 'rejected';
 
 export interface Profile {
   id: string;
@@ -49,13 +49,27 @@ export interface LeaveRequest {
   reason: string;
   attachment_url: string | null;
   status: LeaveStatus;
+  hold_note: string | null;
+  hold_by: string | null;
+  hold_at: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  rejected_by: string | null;
+  rejected_at: string | null;
+  rejection_reason: string | null;
+  admin_notes: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
-  admin_notes: string | null;
   created_at: string;
   // Joined data
   profiles?: Profile;
   reviewer?: Profile;
+  hold_by_profile?: Profile;
+  verified_by_profile?: Profile;
+  approved_by_profile?: Profile;
+  rejected_by_profile?: Profile;
 }
 
 export interface GPSPosition {
