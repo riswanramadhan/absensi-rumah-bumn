@@ -93,6 +93,11 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
 
       // Refetch actual data from server in background
       refetchAll();
+
+      // Auto-navigate to dashboard after 2.5 seconds
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 2500);
     } catch (err) {
       // Rollback: show error and return to camera
       submittedRef.current = false;

@@ -35,26 +35,44 @@ const OFFICE_LNG = 120.29894684193975;
 // Test accounts
 const ACCOUNTS = [
   {
-    username: 'admin',
-    password: 'Admin123!',
+    username: 'pimpinan',
+    password: 'Pimpinan123!',
     profile: {
-      full_name: 'Administrator Sistem',
+      full_name: 'Pimpinan Rumah BUMN',
+      university: '-',
+      semester: '-',
+      major: '-',
+      birth_place: 'Makassar',
+      birth_date: '1985-01-01',
+      gender: 'Laki-laki',
+      phone: '081200000001',
+      address: 'Jl. Perintis Kemerdekaan No. 10, Makassar',
+      division: 'Program Development',
+      position: 'Leader',
+      role: 'superadmin',
+    },
+  },
+  {
+    username: 'frontoffice',
+    password: 'FrontOffice123!',
+    profile: {
+      full_name: 'Staff Front Office',
       university: 'Universitas Hasanuddin',
       semester: '8',
-      major: 'Teknik Informatika',
+      major: 'Administrasi Bisnis',
       birth_place: 'Makassar',
       birth_date: '1998-05-15',
-      gender: 'Laki-laki',
-      phone: '081234567890',
-      address: 'Jl. Perintis Kemerdekaan No. 10, Makassar',
-      division: 'Teknologi Informasi',
-      position: 'Administrator Sistem',
+      gender: 'Perempuan',
+      phone: '081200000002',
+      address: 'Jl. AP Pettarani No. 5, Makassar',
+      division: 'Front Office',
+      position: 'Leader',
       role: 'admin',
     },
   },
   {
-    username: 'user1',
-    password: 'User1234!',
+    username: 'peserta1',
+    password: 'Peserta123!',
     profile: {
       full_name: 'Andi Baso Rahman',
       university: 'Universitas Negeri Makassar',
@@ -66,13 +84,13 @@ const ACCOUNTS = [
       phone: '082345678901',
       address: 'Jl. AP Pettarani No. 25, Makassar',
       division: 'Digital Marketing',
-      position: 'Peserta Magang',
+      position: 'Anggota',
       role: 'user',
     },
   },
   {
-    username: 'user2',
-    password: 'User1234!',
+    username: 'peserta2',
+    password: 'Peserta123!',
     profile: {
       full_name: 'Siti Nurhaliza Putri',
       university: 'Universitas Muslim Indonesia',
@@ -83,8 +101,8 @@ const ACCOUNTS = [
       gender: 'Perempuan',
       phone: '083456789012',
       address: 'Jl. Urip Sumoharjo No. 18, Makassar',
-      division: 'Content Creator',
-      position: 'Peserta Magang',
+      division: 'Content Producer',
+      position: 'Anggota',
       role: 'user',
     },
   },
@@ -126,7 +144,7 @@ async function createSchema() {
         address TEXT,
         division TEXT NOT NULL DEFAULT 'General',
         position TEXT NOT NULL DEFAULT 'Peserta Magang',
-        role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin', 'pimpinan')),
+        role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin', 'superadmin')),
         avatar_url TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -209,15 +227,15 @@ async function createSchema() {
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'profiles_update_admin') THEN
           CREATE POLICY "profiles_update_admin" ON public.profiles FOR UPDATE USING (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'pimpinan'))
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'superadmin'))
           );
         END IF;
       END $$;
 
       DO $$ BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'profiles_delete_pimpinan') THEN
-          CREATE POLICY "profiles_delete_pimpinan" ON public.profiles FOR DELETE USING (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'pimpinan')
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'profiles_delete_superadmin') THEN
+          CREATE POLICY "profiles_delete_superadmin" ON public.profiles FOR DELETE USING (
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'superadmin')
           );
         END IF;
       END $$;
@@ -232,7 +250,7 @@ async function createSchema() {
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'attendances_select_admin') THEN
           CREATE POLICY "attendances_select_admin" ON public.attendances FOR SELECT USING (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'pimpinan'))
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'superadmin'))
           );
         END IF;
       END $$;
@@ -252,7 +270,7 @@ async function createSchema() {
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'attendances_insert_admin') THEN
           CREATE POLICY "attendances_insert_admin" ON public.attendances FOR INSERT WITH CHECK (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'pimpinan'))
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'superadmin'))
           );
         END IF;
       END $$;
@@ -267,7 +285,7 @@ async function createSchema() {
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'leave_requests_select_admin') THEN
           CREATE POLICY "leave_requests_select_admin" ON public.leave_requests FOR SELECT USING (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'pimpinan'))
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'superadmin'))
           );
         END IF;
       END $$;
@@ -281,7 +299,7 @@ async function createSchema() {
       DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'leave_requests_update_admin') THEN
           CREATE POLICY "leave_requests_update_admin" ON public.leave_requests FOR UPDATE USING (
-            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'pimpinan'))
+            EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'superadmin'))
           );
         END IF;
       END $$;
@@ -532,9 +550,9 @@ async function main() {
     }
   }
 
-  const adminId = userIds['admin'];
+  const adminId = userIds['frontoffice'];
   if (!adminId) {
-    console.error('\n❌ Admin account not created. Cannot continue.');
+    console.error('\n❌ Front Office account not created. Cannot continue.');
     return;
   }
 
@@ -546,7 +564,7 @@ async function main() {
   }
 
   for (const [username, userId] of Object.entries(userIds)) {
-    if (username !== 'admin') {
+    if (username !== 'frontoffice' && username !== 'pimpinan') {
       await createLeaveRequests(userId, username, adminId);
     }
   }
@@ -555,18 +573,19 @@ async function main() {
   console.log('✅ SEEDING COMPLETE!');
   console.log('============================================');
   console.log('\n📋 Akun Testing:');
-  console.log('┌──────────────┬──────────────┬──────────────┐');
-  console.log('│ Username     │ Password     │ Role         │');
-  console.log('├──────────────┼──────────────┼──────────────┤');
-  console.log('│ admin        │ Admin123!    │ admin        │');
-  console.log('│ user1        │ User1234!    │ user         │');
-  console.log('│ user2        │ User1234!    │ user         │');
-  console.log('└──────────────┴──────────────┴──────────────┘');
+  console.log('┌────────────────┬──────────────────┬─────────────────┐');
+  console.log('│ Username       │ Password         │ Role            │');
+  console.log('├────────────────┼──────────────────┼─────────────────┤');
+  console.log('│ pimpinan       │ Pimpinan123!     │ Pimpinan RB     │');
+  console.log('│ frontoffice    │ FrontOffice123!  │ Front Office    │');
+  console.log('│ peserta1       │ Peserta123!      │ Peserta Magang  │');
+  console.log('│ peserta2       │ Peserta123!      │ Peserta Magang  │');
+  console.log('└────────────────┴──────────────────┴─────────────────┘');
   console.log('\n🌐 Login di: http://localhost:3000/login');
   console.log('\n📝 Data yang dibuat:');
-  console.log('  • 3 akun (1 admin + 2 user)');
-  console.log('  • 10 hari absensi per user (total 30 record)');
-  console.log('  • 3 pengajuan izin per user biasa (2 approved + 1 pending)');
+  console.log('  • 4 akun (1 pimpinan + 1 front office + 2 peserta magang)');
+  console.log('  • 10 hari absensi per user (total 40 record)');
+  console.log('  • 3 pengajuan izin per peserta magang (2 approved + 1 pending)');
 }
 
 main().catch(console.error);

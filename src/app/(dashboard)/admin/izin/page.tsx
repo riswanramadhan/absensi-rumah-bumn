@@ -87,7 +87,7 @@ export default function AdminIzinPage() {
       if (!response.ok) throw new Error(result.error);
 
       const actionLabels: Record<string, string> = {
-        deliver: 'Pengajuan berhasil dikirim ke Superadmin',
+        deliver: 'Pengajuan berhasil dikirim ke Pimpinan RB',
         approve: 'Pengajuan berhasil disetujui',
         reject: 'Pengajuan berhasil ditolak',
       };
@@ -115,7 +115,7 @@ export default function AdminIzinPage() {
   const statusBadge = (status: string) => {
     switch (status) {
       case 'pending': return <Badge variant="warning">⏳ Menunggu</Badge>;
-      case 'delivered': return <Badge variant="secondary">📨 Dikirim ke Superadmin</Badge>;
+      case 'delivered': return <Badge variant="secondary">📨 Dikirim ke Pimpinan RB</Badge>;
       case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
       case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -129,20 +129,20 @@ export default function AdminIzinPage() {
         <Dialog>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" className="text-blue-600">
-              <Send className="mr-1 h-3 w-3" /> Kirim ke Superadmin
+              <Send className="mr-1 h-3 w-3" /> Kirim ke Pimpinan RB
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Kirim ke Superadmin</DialogTitle>
+              <DialogTitle>Kirim ke Pimpinan RB</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <p className="text-sm text-muted-foreground">
                 Pengajuan izin dari <strong>{(req.profiles as unknown as { full_name: string })?.full_name}</strong> akan
-                dikirim ke Superadmin untuk persetujuan.
+                dikirim ke Pimpinan RB untuk persetujuan.
               </p>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Catatan Admin (opsional)</label>
+                <label className="text-sm font-medium">Catatan Front Office (opsional)</label>
                 <Textarea
                   placeholder="Tambahkan catatan jika diperlukan..."
                   value={adminNotes}
@@ -193,7 +193,7 @@ export default function AdminIzinPage() {
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Catatan (opsional)</label>
                   <Textarea
-                    placeholder="Catatan superadmin..."
+                    placeholder="Catatan pimpinan..."
                     value={adminNotes}
                     onChange={(e) => setAdminNotes(e.target.value)}
                     rows={2}
@@ -272,8 +272,8 @@ export default function AdminIzinPage() {
             <h1 className="text-2xl font-bold">Kelola Pengajuan Izin</h1>
             <p className="text-sm text-muted-foreground">
               {isSuperadmin
-                ? 'Setujui atau tolak pengajuan izin dari admin'
-                : 'Kirim pengajuan izin ke Superadmin untuk persetujuan'}
+                ? 'Setujui atau tolak pengajuan izin dari Front Office'
+                : 'Kirim pengajuan izin ke Pimpinan RB untuk persetujuan'}
             </p>
           </div>
         </div>
@@ -285,9 +285,9 @@ export default function AdminIzinPage() {
             <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
               <Badge variant="outline" className="border-blue-300">User Submit</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Admin Deliver</Badge>
+              <Badge variant="outline" className="border-blue-300">Front Office Deliver</Badge>
               <ArrowRight className="h-3 w-3" />
-              <Badge variant="outline" className="border-blue-300">Superadmin Approve/Reject</Badge>
+              <Badge variant="outline" className="border-blue-300">Pimpinan RB Approve/Reject</Badge>
               <ArrowRight className="h-3 w-3" />
               <Badge variant="outline" className="border-blue-300">Status → User</Badge>
             </div>
@@ -303,7 +303,7 @@ export default function AdminIzinPage() {
             <SelectContent>
               <SelectItem value="all">Semua Status</SelectItem>
               <SelectItem value="pending">Menunggu</SelectItem>
-              <SelectItem value="delivered">Dikirim ke Superadmin</SelectItem>
+              <SelectItem value="delivered">Dikirim ke Pimpinan RB</SelectItem>
               <SelectItem value="approved">Disetujui</SelectItem>
               <SelectItem value="rejected">Ditolak</SelectItem>
             </SelectContent>

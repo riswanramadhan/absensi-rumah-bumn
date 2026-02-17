@@ -14,17 +14,19 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Building2, Loader2, Eye, EyeOff } from 'lucide-react';
 
 const DIVISIONS = [
+  'Program Development',
+  'Event & Community Management',
+  'Legal & Partnerships',
+  'SME Relations',
+  'Front Office',
+  'Database Administrator',
+  'Creative Design',
+  'Content Producer',
+  'Social Media Strategist',
   'Digital Marketing',
-  'Content Creator',
-  'Desain Grafis',
-  'Administrasi',
-  'Keuangan',
-  'Event Organizer',
-  'Hubungan Masyarakat',
-  'Teknologi Informasi',
-  'Pengembangan Bisnis',
-  'Umum',
 ];
+
+const POSITIONS = ['Leader', 'Anggota'];
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -68,7 +70,7 @@ export default function RegisterPage() {
     if (!formData.phone.trim()) return 'No WhatsApp wajib diisi';
     if (!formData.address.trim()) return 'Alamat wajib diisi';
     if (!formData.division) return 'Divisi wajib dipilih';
-    if (!formData.position.trim()) return 'Jabatan wajib diisi';
+    if (!formData.position) return 'Jabatan wajib dipilih';
     return null;
   };
 
@@ -330,14 +332,17 @@ export default function RegisterPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="position">Jabatan *</Label>
-                <Input
-                  id="position"
-                  placeholder="Jabatan / posisi"
-                  value={formData.position}
-                  onChange={(e) => updateForm('position', e.target.value)}
-                  required
-                />
+                <Label>Jabatan *</Label>
+                <Select value={formData.position} onValueChange={(v) => updateForm('position', v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih jabatan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {POSITIONS.map(p => (
+                      <SelectItem key={p} value={p}>{p}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>

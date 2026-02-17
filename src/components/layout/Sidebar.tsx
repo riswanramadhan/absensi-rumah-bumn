@@ -161,7 +161,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{profile.full_name}</p>
                 <p className="truncate text-xs text-muted-foreground capitalize">
-                  {profile.role === 'superadmin' ? '👑 Superadmin' : profile.role === 'admin' ? '🛡️ Admin' : profile.role}
+                  {profile.role === 'superadmin' ? '👑 Pimpinan RB' : profile.role === 'admin' ? '🛡️ Front Office' : '🎓 Peserta Magang'}
                 </p>
               </div>
             </div>

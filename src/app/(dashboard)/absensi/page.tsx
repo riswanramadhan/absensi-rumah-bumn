@@ -1,49 +1,157 @@
 "use client"
 
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { useAttendance } from '@/hooks/useAttendance';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { LogIn, LogOut } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { LogIn, LogOut, CheckCircle2, Clock, Sparkles } from 'lucide-react';
+import { formatTimeShort } from '@/utils/date-formatter';
+import { useEffect } from 'react';
 
 export default function AbsensiPage() {
   const router = useRouter();
+  const { profile, loading: authLoading } = useAuth();
+  const { todayAttendance, loading, fetchTodayAttendance } = useAttendance(profile?.id);
+
+  useEffect(() => {
+    if (profile?.id) fetchTodayAttendance();
+  }, [profile?.id, fetchTodayAttendance]);
+
+  const hasCheckedIn = !!todayAttendance?.check_in_time;
+  const hasCheckedOut = !!todayAttendance?.check_out_time;
+  const isComplete = hasCheckedIn && hasCheckedOut;
+  const isSuperadmin = profile?.role === 'superadmin';
+
+  if (authLoading || loading) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Absensi</h1>
+        <div className="flex items-center justify-center py-12">
+          <Clock className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isSuperadmin) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Absensi</h1>
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-12">
+            <Sparkles className="h-10 w-10 text-blue-500" />
+            <p className="font-medium text-blue-700">Pimpinan RB tidak perlu melakukan absensi</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Absensi</h1>
-      <p className="text-muted-foreground">Pilih jenis absensi yang ingin dilakukan</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Absensi</h1>
+          <p className="text-muted-foreground">Pilih jenis absensi yang ingin dilakukan</p>
+        </div>
+        {isComplete && <Badge variant="success">✅ Lengkap</Badge>}
+        {hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
+        {!hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
+      </div>
+
+      {/* Status info bar */}
+      {hasCheckedIn && (
+        <Card className="border-l-4 border-l-green-500">
+          <CardContent className="flex items-center gap-4 py-3">
+            <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              <span>
+                <span className="text-muted-foreground">Check-in:</span>{' '}
+                <strong>{formatTimeShort(todayAttendance?.check_in_time)}</strong>
+              </span>
+              {hasCheckedOut && (
+                <span>
+                  <span className="text-muted-foreground">Check-out:</span>{' '}
+                  <strong>{formatTimeShort(todayAttendance?.check_out_time)}</strong>
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <Card className="cursor-pointer transition-all hover:shadow-lg hover:border-primary" onClick={() => router.push('/absensi/check-in')}>
+        <Card className={`transition-all ${hasCheckedIn ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-primary'}`}>
           <CardHeader>
-            <div className="mx-auto rounded-full bg-green-100 p-4">
-              <LogIn className="h-10 w-10 text-green-600" />
+            <div className={`mx-auto rounded-full p-4 ${hasCheckedIn ? 'bg-green-100' : 'bg-green-50'}`}>
+              {hasCheckedIn ? (
+                <CheckCircle2 className="h-10 w-10 text-green-600" />
+              ) : (
+                <LogIn className="h-10 w-10 text-green-600" />
+              )}
             </div>
           </CardHeader>
           <CardContent className="text-center">
             <CardTitle className="mb-2">Absensi Masuk</CardTitle>
             <p className="text-sm text-muted-foreground mb-4">
-              Lakukan absensi masuk dengan verifikasi lokasi dan foto
+              {hasCheckedIn
+                ? `Sudah check-in pukul ${formatTimeShort(todayAttendance?.check_in_time)}`
+                : 'Lakukan absensi masuk dengan verifikasi lokasi dan foto'}
             </p>
-            <Button className="w-full">Mulai Check-in</Button>
+            <Button
+              className="w-full"
+              disabled={hasCheckedIn}
+              onClick={() => router.push('/absensi/check-in')}
+            >
+              {hasCheckedIn ? '✅ Sudah Check-in' : 'Mulai Check-in'}
+            </Button>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer transition-all hover:shadow-lg hover:border-secondary" onClick={() => router.push('/absensi/check-out')}>
+        <Card className={`transition-all ${!hasCheckedIn || hasCheckedOut ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-secondary'}`}>
           <CardHeader>
-            <div className="mx-auto rounded-full bg-blue-100 p-4">
-              <LogOut className="h-10 w-10 text-blue-600" />
+            <div className={`mx-auto rounded-full p-4 ${hasCheckedOut ? 'bg-green-100' : 'bg-blue-50'}`}>
+              {hasCheckedOut ? (
+                <CheckCircle2 className="h-10 w-10 text-green-600" />
+              ) : (
+                <LogOut className="h-10 w-10 text-blue-600" />
+              )}
             </div>
           </CardHeader>
           <CardContent className="text-center">
             <CardTitle className="mb-2">Absensi Keluar</CardTitle>
             <p className="text-sm text-muted-foreground mb-4">
-              Lakukan absensi keluar dengan verifikasi lokasi dan foto
+              {hasCheckedOut
+                ? `Sudah check-out pukul ${formatTimeShort(todayAttendance?.check_out_time)}`
+                : !hasCheckedIn
+                  ? 'Check-in terlebih dahulu sebelum check-out'
+                  : 'Lakukan absensi keluar dengan verifikasi lokasi dan foto'}
             </p>
-            <Button variant="secondary" className="w-full">Mulai Check-out</Button>
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={!hasCheckedIn || hasCheckedOut}
+              onClick={() => router.push('/absensi/check-out')}
+            >
+              {hasCheckedOut ? '✅ Sudah Check-out' : !hasCheckedIn ? 'Check-in Dulu' : 'Mulai Check-out'}
+            </Button>
           </CardContent>
         </Card>
       </div>
+
+      {/* Motivational message when complete */}
+      {isComplete && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="flex items-center gap-3 py-4">
+            <Sparkles className="h-6 w-6 text-green-500 shrink-0" />
+            <p className="text-sm text-green-700">
+              Absensi hari ini sudah lengkap! Kerja bagus — semangat terus! 💪
+            </p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -89,9 +89,9 @@ export default function UsersPage() {
 
   const roleBadge = (role: string) => {
     switch (role) {
-      case 'superadmin': return <Badge>👑 Superadmin</Badge>;
-      case 'admin': return <Badge variant="secondary">🛡️ Admin</Badge>;
-      default: return <Badge variant="outline">User</Badge>;
+      case 'superadmin': return <Badge>👑 Pimpinan RB</Badge>;
+      case 'admin': return <Badge variant="secondary">🛡️ Front Office</Badge>;
+      default: return <Badge variant="outline">🎓 Peserta Magang</Badge>;
     }
   };
 
@@ -160,19 +160,39 @@ export default function UsersPage() {
                                   <Select value={editRole} onValueChange={setEditRole}>
                                     <SelectTrigger><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="user">User</SelectItem>
-                                      <SelectItem value="admin">Admin</SelectItem>
-                                      <SelectItem value="superadmin">Superadmin</SelectItem>
+                                      <SelectItem value="user">Peserta Magang</SelectItem>
+                                      <SelectItem value="admin">Front Office</SelectItem>
+                                      <SelectItem value="superadmin">Pimpinan RB</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 </div>
                                 <div className="space-y-2">
                                   <Label>Divisi</Label>
-                                  <Input value={editDivision} onChange={(e) => setEditDivision(e.target.value)} />
+                                  <Select value={editDivision} onValueChange={setEditDivision}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Program Development">Program Development</SelectItem>
+                                      <SelectItem value="Event & Community Management">Event & Community Management</SelectItem>
+                                      <SelectItem value="Legal & Partnerships">Legal & Partnerships</SelectItem>
+                                      <SelectItem value="SME Relations">SME Relations</SelectItem>
+                                      <SelectItem value="Front Office">Front Office</SelectItem>
+                                      <SelectItem value="Database Administrator">Database Administrator</SelectItem>
+                                      <SelectItem value="Creative Design">Creative Design</SelectItem>
+                                      <SelectItem value="Content Producer">Content Producer</SelectItem>
+                                      <SelectItem value="Social Media Strategist">Social Media Strategist</SelectItem>
+                                      <SelectItem value="Digital Marketing">Digital Marketing</SelectItem>
+                                    </SelectContent>
+                                  </Select>
                                 </div>
                                 <div className="space-y-2">
                                   <Label>Jabatan</Label>
-                                  <Input value={editPosition} onChange={(e) => setEditPosition(e.target.value)} />
+                                  <Select value={editPosition} onValueChange={setEditPosition}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Leader">Leader</SelectItem>
+                                      <SelectItem value="Anggota">Anggota</SelectItem>
+                                    </SelectContent>
+                                  </Select>
                                 </div>
                               </div>
                               <DialogFooter>

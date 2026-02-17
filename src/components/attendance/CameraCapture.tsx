@@ -185,10 +185,19 @@ export function CameraCapture({
     }
   }, [cameraStarted, capturedImage]);
 
-  // Cleanup stream on unmount
+  // Cleanup stream on unmount — fully release camera hardware
   useEffect(() => {
     return () => {
-      streamRef.current?.getTracks().forEach(track => track.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => {
+          track.stop();
+          track.enabled = false;
+        });
+        streamRef.current = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
   }, []);
 
@@ -260,9 +269,18 @@ export function CameraCapture({
         if (blob) {
           setCapturedImage(canvas.toDataURL('image/jpeg', 0.9));
           setCapturedBlob(blob);
-          // Stop camera stream
-          streamRef.current?.getTracks().forEach(track => track.stop());
-          streamRef.current = null;
+          // Stop camera stream and release hardware
+          if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => {
+              track.stop();
+              track.enabled = false;
+            });
+            streamRef.current = null;
+          }
+          // Detach video element
+          if (videoRef.current) {
+            videoRef.current.srcObject = null;
+          }
         }
       },
       'image/jpeg',
@@ -283,8 +301,16 @@ export function CameraCapture({
   }, [capturedBlob, onCapture]);
 
   const handleCancel = useCallback(() => {
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => {
+        track.stop();
+        track.enabled = false;
+      });
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     onCancel();
   }, [onCancel]);
 

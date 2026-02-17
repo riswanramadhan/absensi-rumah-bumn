@@ -72,7 +72,7 @@ export default function DashboardPage() {
   const isSuperadmin = profile?.role === 'superadmin';
 
   const getStatusBadge = () => {
-    if (isSuperadmin) return <Badge variant="secondary">Superadmin</Badge>;
+    if (isSuperadmin) return <Badge variant="secondary">Pimpinan RB</Badge>;
     if (hasCheckedOut) return <Badge variant="success">✅ Absensi Hari Ini Selesai</Badge>;
     if (hasCheckedIn) return <Badge variant="warning">✅ Sudah Check-in</Badge>;
     return <Badge variant="destructive">Belum Absensi</Badge>;
@@ -118,7 +118,7 @@ export default function DashboardPage() {
             <div className="rounded-lg bg-blue-50 p-4 text-center">
               <Sparkles className="mx-auto h-8 w-8 text-blue-500" />
               <p className="mt-2 font-medium text-blue-700">
-                Superadmin tidak perlu melakukan absensi
+                Pimpinan RB tidak perlu melakukan absensi
               </p>
               <p className="text-sm text-blue-600 mt-1">
                 Gunakan panel admin untuk monitoring dan pengelolaan
