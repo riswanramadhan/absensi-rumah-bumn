@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile } from '@/types/database';
 import type { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
@@ -21,21 +21,38 @@ const AuthContext = createContext<AuthContextType>({
   refetchProfile: () => {},
 });
 
+// Cache profile data to avoid refetching on every mount
+const profileCache = new Map<string, { data: Profile; timestamp: number }>();
+const PROFILE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const initRef = useRef(false);
 
   const supabase = useMemo(() => createClient(), []);
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string, forceRefresh = false) => {
+    // Check cache first
+    if (!forceRefresh) {
+      const cached = profileCache.get(userId);
+      if (cached && Date.now() - cached.timestamp < PROFILE_CACHE_TTL) {
+        setProfile(cached.data);
+        return;
+      }
+    }
+
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id,full_name,username,university,semester,major,birth_place,birth_date,gender,phone,address,division,position,role,created_at')
         .eq('id', userId)
         .single();
-      setProfile(data);
+      if (data) {
+        profileCache.set(userId, { data: data as Profile, timestamp: Date.now() });
+      }
+      setProfile(data as Profile | null);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
       setProfile(null);
@@ -43,22 +60,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
+    // Prevent double initialization in strict mode
+    if (initRef.current) return;
+    initRef.current = true;
+
     let mounted = true;
 
     const getUser = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        // Use getSession first (fast, no network call), then verify with getUser
+        const { data: { session } } = await supabase.auth.getSession();
         if (!mounted) return;
-        setUser(user);
-        if (user) {
-          await fetchProfile(user.id);
+
+        if (session?.user) {
+          setUser(session.user);
+          await fetchProfile(session.user.id);
+          if (mounted) setLoading(false);
+
+          // Verify session in background (non-blocking)
+          void (async () => {
+            const { data: userData } = await supabase.auth.getUser();
+            if (!mounted) return;
+            if (!userData.user) {
+              // Session expired
+              setUser(null);
+              setProfile(null);
+            }
+          })();
+        } else {
+          setUser(null);
+          setLoading(false);
         }
       } catch (error) {
         console.error('Failed to get user:', error);
         if (!mounted) return;
         setUser(null);
-      } finally {
-        if (mounted) setLoading(false);
+        setLoading(false);
       }
     };
 
@@ -85,13 +122,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase, fetchProfile]);
 
   const signOut = useCallback(async () => {
+    profileCache.clear();
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
   }, [supabase]);
 
   const refetchProfile = useCallback(() => {
-    if (user) fetchProfile(user.id);
+    if (user) fetchProfile(user.id, true);
   }, [user, fetchProfile]);
 
   const value = useMemo(() => ({

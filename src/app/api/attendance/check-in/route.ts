@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const today = getTodayWITA();
     const { data: existingAttendance } = await supabase
       .from('attendances')
-      .select('*')
+      .select('id,check_in_time')
       .eq('user_id', user.id)
       .eq('date', today)
       .single();

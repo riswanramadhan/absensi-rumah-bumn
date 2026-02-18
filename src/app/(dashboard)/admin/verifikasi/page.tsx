@@ -30,7 +30,7 @@ export default function VerifikasiPage() {
       setLoading(true);
       let query = supabase
         .from('attendances')
-        .select('*, profiles(full_name, division, position, username)')
+        .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
         .eq('date', dateFilter)
         .order('check_in_time', { ascending: true });
 

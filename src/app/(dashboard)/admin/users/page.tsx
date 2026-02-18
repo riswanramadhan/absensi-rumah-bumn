@@ -32,7 +32,7 @@ export default function UsersPage() {
   const fetchUsers = useCallback(async () => {
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id,full_name,username,division,position,role,created_at')
       .order('full_name', { ascending: true });
     setUsers(data || []);
     setLoading(false);

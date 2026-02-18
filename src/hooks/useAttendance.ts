@@ -5,6 +5,10 @@ import { createClient } from '@/lib/supabase/client';
 import { getTodayDateString } from '@/utils/date-formatter';
 import type { Attendance, AttendanceStats } from '@/types/database';
 
+// Selective columns for attendance queries (avoid SELECT *)
+const ATTENDANCE_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,check_in_latitude,check_in_longitude,check_out_latitude,check_out_longitude,status,created_at';
+const ATTENDANCE_TODAY_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,status,created_at';
+
 export function useAttendance(userId?: string) {
   const [todayAttendance, setTodayAttendance] = useState<Attendance | null>(null);
   const [attendances, setAttendances] = useState<Attendance[]>([]);
@@ -16,7 +20,7 @@ export function useAttendance(userId?: string) {
   });
   const [loading, setLoading] = useState(true);
   const supabase = useMemo(() => createClient(), []);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const initDoneRef = useRef(false);
 
   // Fetch today's attendance for the user
   const fetchTodayAttendance = useCallback(async () => {
@@ -25,7 +29,7 @@ export function useAttendance(userId?: string) {
       const today = getTodayDateString();
       const { data } = await supabase
         .from('attendances')
-        .select('*')
+        .select(ATTENDANCE_TODAY_COLUMNS)
         .eq('user_id', userId)
         .eq('date', today)
         .maybeSingle();
@@ -50,7 +54,7 @@ export function useAttendance(userId?: string) {
 
       const { data } = await supabase
         .from('attendances')
-        .select('*')
+        .select(ATTENDANCE_COLUMNS)
         .eq('user_id', userId)
         .gte('date', startDate)
         .lte('date', endDate)
@@ -137,14 +141,16 @@ export function useAttendance(userId?: string) {
     };
   }, [userId, supabase]);
 
-  // Auto-fetch today's attendance when userId becomes available
-  // This ensures `loading` is set to false even on pages that
-  // don't call fetchAttendances (e.g. absensi page)
+  // Single init effect - fetch today's attendance once when userId is available
+  // Real-time subscription handles subsequent updates (no polling needed)
   useEffect(() => {
     if (!userId) {
       setLoading(false);
       return;
     }
+
+    if (initDoneRef.current) return;
+    initDoneRef.current = true;
 
     let cancelled = false;
     setLoading(true);
@@ -154,7 +160,7 @@ export function useAttendance(userId?: string) {
         const today = getTodayDateString();
         const { data } = await supabase
           .from('attendances')
-          .select('*')
+          .select(ATTENDANCE_TODAY_COLUMNS)
           .eq('user_id', userId)
           .eq('date', today)
           .maybeSingle();
@@ -169,19 +175,6 @@ export function useAttendance(userId?: string) {
     init();
     return () => { cancelled = true; };
   }, [userId, supabase]);
-
-  // Light polling fallback (every 30s) to ensure sync
-  useEffect(() => {
-    if (!userId) return;
-
-    pollingRef.current = setInterval(() => {
-      fetchTodayAttendance();
-    }, 30000);
-
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-    };
-  }, [userId, fetchTodayAttendance]);
 
   return {
     todayAttendance,

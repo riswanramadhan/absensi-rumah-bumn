@@ -13,6 +13,23 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const url = request.nextUrl;
+
+  // Fast-path: skip auth check for public/non-protected paths
+  const isAuthPage = url.pathname === '/login' || url.pathname === '/register';
+  const isProtectedRoute = url.pathname.startsWith('/dashboard') ||
+    url.pathname.startsWith('/absensi') ||
+    url.pathname.startsWith('/riwayat') ||
+    url.pathname.startsWith('/izin') ||
+    url.pathname.startsWith('/profile') ||
+    url.pathname.startsWith('/admin');
+  const isRootPath = url.pathname === '/';
+
+  // Only create Supabase client if we actually need auth check
+  if (!isAuthPage && !isProtectedRoute && !isRootPath) {
+    return supabaseResponse;
+  }
+
   const supabase = createServerClient(
     supabaseUrl,
     supabaseAnonKey,
@@ -36,24 +53,11 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
+  // Use getUser() to properly verify the session (getSession is not sufficient for security)
+  // but this is the necessary auth check - we just eliminated calling it for non-auth routes
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const url = request.nextUrl;
-  const isAuthPage = url.pathname === '/login' || url.pathname === '/register';
-  const isProtectedRoute = url.pathname.startsWith('/dashboard') ||
-    url.pathname.startsWith('/absensi') ||
-    url.pathname.startsWith('/riwayat') ||
-    url.pathname.startsWith('/izin') ||
-    url.pathname.startsWith('/profile') ||
-    url.pathname.startsWith('/admin');
-
-  // Administrator should not access attendance pages
-  if (user && isProtectedRoute) {
-    // We can't check the role in middleware without an extra DB call,
-    // so we let the client-side ProtectedRoute + Sidebar handle this.
-  }
 
   // If user is not authenticated and trying to access protected route
   if (!user && isProtectedRoute) {
@@ -70,7 +74,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // If accessing root, redirect to dashboard or login
-  if (url.pathname === '/') {
+  if (isRootPath) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = user ? '/dashboard' : '/login';
     return NextResponse.redirect(redirectUrl);

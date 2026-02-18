@@ -30,10 +30,11 @@ export default function RekapPage() {
 
       const { data } = await supabase
         .from('attendances')
-        .select('*, profiles(full_name, division, position, username)')
+        .select('id,user_id,date,check_in_time,check_out_time,status, profiles(full_name, division, position, username)')
         .gte('date', startDate)
         .lte('date', endDate)
-        .order('date', { ascending: true });
+        .order('date', { ascending: true })
+        .limit(500);
 
       setAttendances(data || []);
       setLoading(false);
