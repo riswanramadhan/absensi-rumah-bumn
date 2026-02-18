@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -11,12 +11,17 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import Image from 'next/image';
+import { SuccessPopup } from '@/components/shared/SuccessPopup';
+import { generateGenZMessage } from '@/utils/gen-z-messages';
+import { getAuthEmailCandidates } from '@/lib/auth-email';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [welcomeName, setWelcomeName] = useState('');
   const router = useRouter();
   const { toast } = useToast();
   const supabase = createClient();
@@ -30,14 +35,24 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      // Login with email (username@absensi.local)
-      const email = `${username}@absensi.local`;
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const emailCandidates = getAuthEmailCandidates(username);
+      let lastError: Error | null = null;
 
-      if (error) {
+      for (const email of emailCandidates) {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (!error) {
+          lastError = null;
+          break;
+        }
+
+        lastError = error;
+      }
+
+      if (lastError) {
         toast({
           title: 'Login Gagal',
           description: 'Username atau password salah. Silakan coba lagi.',
@@ -46,9 +61,12 @@ export default function LoginPage() {
         return;
       }
 
-      toast({ title: 'Berhasil', description: 'Login berhasil! Mengalihkan...' });
-      router.push('/dashboard');
-      router.refresh();
+      setWelcomeName(username);
+      setShowSuccess(true);
+      setTimeout(() => {
+        router.push('/dashboard');
+        router.refresh();
+      }, 2000);
     } catch {
       toast({
         title: 'Error',
@@ -62,6 +80,17 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-sky-50 p-4">
+      <SuccessPopup
+        open={showSuccess}
+        onClose={() => setShowSuccess(false)}
+        title={`Welcome back, ${welcomeName}!`}
+        message={generateGenZMessage('welcome')}
+        icon="party"
+        theme="blue"
+        autoClose={true}
+        autoCloseDelay={2000}
+        showConfetti={true}
+      />
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-md border">
@@ -85,6 +114,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
+                className="min-h-[48px] text-base"
                 required
               />
             </div>
@@ -99,6 +129,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
+                  className="min-h-[48px] text-base"
                   required
                 />
                 <Button
@@ -115,7 +146,7 @@ export default function LoginPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full min-h-[48px] text-base" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

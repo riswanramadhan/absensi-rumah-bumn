@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { buildAuthEmail } from '@/lib/auth-email';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Instagram } from 'lucide-react';
 import Image from 'next/image';
 
 const DIVISIONS = [
@@ -45,6 +46,7 @@ export default function RegisterPage() {
     address: '',
     division: '',
     position: '',
+    instagram_username: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -85,7 +87,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const email = `${formData.username}@absensi.local`;
+      const email = buildAuthEmail(formData.username);
 
       // 1. Sign up with Supabase Auth - with auto-confirm
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -129,6 +131,7 @@ export default function RegisterPage() {
         division: formData.division,
         position: formData.position.trim(),
         role: 'peserta_magang',
+        instagram_username: formData.instagram_username.trim() || null,
       });
 
       if (profileError) {
@@ -298,16 +301,33 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Phone */}
-            <div className="space-y-2">
-              <Label htmlFor="phone">No WhatsApp *</Label>
-              <Input
-                id="phone"
-                placeholder="08xxxxxxxxxx"
-                value={formData.phone}
-                onChange={(e) => updateForm('phone', e.target.value)}
-                required
-              />
+            {/* Phone & Instagram */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="phone">No WhatsApp *</Label>
+                <Input
+                  id="phone"
+                  placeholder="08xxxxxxxxxx"
+                  value={formData.phone}
+                  onChange={(e) => updateForm('phone', e.target.value)}
+                  required
+                  className="min-h-[44px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="instagram" className="flex items-center gap-1.5">
+                  <Instagram className="h-4 w-4 text-pink-500" />
+                  Username Instagram
+                </Label>
+                <Input
+                  id="instagram"
+                  placeholder="username (tanpa @)"
+                  value={formData.instagram_username}
+                  onChange={(e) => updateForm('instagram_username', e.target.value.replace(/^@/, '').replace(/\s/g, ''))}
+                  maxLength={30}
+                  className="min-h-[44px]"
+                />
+              </div>
             </div>
 
             {/* Address */}
@@ -355,7 +375,7 @@ export default function RegisterPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full min-h-[48px] text-base" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

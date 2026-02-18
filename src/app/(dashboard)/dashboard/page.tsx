@@ -235,7 +235,7 @@ export default function DashboardPage() {
       <div className="space-y-6">
         {/* Welcome */}
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-xl font-bold flex items-center gap-2 sm:text-2xl">
             Selamat datang, {profile?.full_name?.split(' ')[0]}! <Hand className="h-6 w-6 text-amber-500" />
           </h1>
           <p className="text-muted-foreground">{todayStr}</p>
@@ -247,10 +247,10 @@ export default function DashboardPage() {
         </div>
 
         {/* Realtime Dashboard Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold">Monitoring Realtime Hari Ini</h2>
+            <h2 className="text-base font-semibold sm:text-lg">Monitoring Realtime Hari Ini</h2>
             <Badge variant="outline" className="ml-2">Live</Badge>
           </div>
           <div className="flex items-center gap-2">
@@ -339,10 +339,10 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {/* Welcome */}
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="text-xl font-bold flex items-center gap-2 sm:text-2xl">
           Selamat datang, {profile?.full_name?.split(' ')[0]}! <Hand className="h-6 w-6 text-amber-500" />
         </h1>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground text-sm sm:text-base">
           {profile?.division} - {profile?.position}
         </p>
         <p className="text-sm text-primary/80 italic mt-1">{getDailyMessage('welcome')}</p>
@@ -409,7 +409,7 @@ export default function DashboardPage() {
             {!hasCheckedIn ? (
               <Button
                 size="lg"
-                className="w-full text-lg py-6"
+                className="w-full text-lg py-6 min-h-[56px] active:scale-[0.98] transition-transform"
                 onClick={() => router.push('/absensi/check-in')}
               >
                 <LogIn className="mr-2 h-5 w-5" />
@@ -419,7 +419,7 @@ export default function DashboardPage() {
               <Button
                 size="lg"
                 variant="secondary"
-                className="w-full text-lg py-6"
+                className="w-full text-lg py-6 min-h-[56px] active:scale-[0.98] transition-transform"
                 onClick={() => router.push('/absensi/check-out')}
               >
                 <LogOut className="mr-2 h-5 w-5" />
@@ -443,13 +443,13 @@ export default function DashboardPage() {
       {/* Monthly Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardContent className="flex items-center gap-4 p-6">
+          <CardContent className="flex items-center gap-4 p-4 sm:p-6">
             <div className="rounded-full bg-green-100 p-3">
               <Calendar className="h-6 w-6 text-green-600" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Hadir</p>
-              <p className="text-3xl font-bold text-green-600">{stats.total_hadir}</p>
+              <p className="text-2xl font-bold text-green-600 sm:text-3xl">{stats.total_hadir}</p>
               <p className="text-xs text-muted-foreground">hari bulan ini</p>
             </div>
           </CardContent>

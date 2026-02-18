@@ -36,7 +36,7 @@ export default function AbsensiPage() {
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Absensi</h1>
         <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-12">
+          <CardContent className="flex flex-col items-center gap-4 py-12 px-6">
             <Sparkles className="h-10 w-10 text-blue-500" />
             <p className="font-medium text-blue-700">Pimpinan Sistem tidak wajib melakukan absensi</p>
           </CardContent>
@@ -47,10 +47,10 @@ export default function AbsensiPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Absensi</h1>
-          <p className="text-muted-foreground">Pilih jenis absensi yang ingin dilakukan</p>
+          <h1 className="text-xl font-bold sm:text-2xl">Absensi</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">Pilih jenis absensi yang ingin dilakukan</p>
         </div>
         {isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
         {hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
@@ -97,7 +97,7 @@ export default function AbsensiPage() {
                 : 'Lakukan absensi masuk dengan verifikasi lokasi dan foto'}
             </p>
             <Button
-              className="w-full"
+              className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
               disabled={hasCheckedIn}
               onClick={() => router.push('/absensi/check-in')}
             >
@@ -127,7 +127,7 @@ export default function AbsensiPage() {
             </p>
             <Button
               variant="secondary"
-              className="w-full"
+              className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
               disabled={!hasCheckedIn || hasCheckedOut}
               onClick={() => router.push('/absensi/check-out')}
             >

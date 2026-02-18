@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('id,full_name,username,university,semester,major,birth_place,birth_date,gender,phone,address,division,position,role,avatar_url,created_at')
+        .select('id,full_name,username,university,semester,major,birth_place,birth_date,gender,phone,address,division,position,role,avatar_url,instagram_username,password_changed_at,created_at')
         .eq('id', userId)
         .single();
       if (data) {

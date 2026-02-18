@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { buildAuthEmail } from '@/lib/auth-email';
 
 // This endpoint creates test users using Supabase Admin API
 // ONLY USE IN DEVELOPMENT - DELETE THIS FILE IN PRODUCTION!
@@ -29,21 +30,21 @@ export async function POST() {
     // Define test users
     const testUsers = [
       {
-        email: 'peserta1@absensi.local',
+        email: buildAuthEmail('peserta1'),
         password: 'password123',
         username: 'peserta1',
         full_name: 'Peserta Magang Test',
         role: 'peserta_magang',
       },
       {
-        email: 'admin1@absensi.local',
+        email: buildAuthEmail('admin1'),
         password: 'password123',
         username: 'admin1',
         full_name: 'Admin Sistem Test',
         role: 'administrator_sistem',
       },
       {
-        email: 'pimpinan1@absensi.local',
+        email: buildAuthEmail('pimpinan1'),
         password: 'password123',
         username: 'pimpinan1',
         full_name: 'Pimpinan Sistem Test',

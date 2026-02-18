@@ -4,8 +4,8 @@ import Image from 'next/image';
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/30 px-4 py-3">
-      <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+    <footer className="border-t bg-muted/30 px-5 py-4 sm:px-6">
+      <div className="flex flex-col items-center justify-center gap-2 text-center sm:flex-row sm:justify-between sm:text-left">
         <div className="flex items-center gap-2">
           <Image
             src="/logo-rumah-bumn.png"
@@ -14,11 +14,11 @@ export function Footer() {
             height={20}
             className="h-5 w-5 object-contain"
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
             Sistem Absensi Digital - Rumah BUMN Makassar
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
           &copy; {new Date().getFullYear()} Rumah BUMN Makassar. Developed by{' '}
           <a
             href="https://github.com/riswanramadhan"

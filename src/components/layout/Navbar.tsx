@@ -41,10 +41,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="lg:hidden"
+        className="lg:hidden min-h-[44px] min-w-[44px]"
         onClick={onToggleSidebar}
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-6 w-6" />
       </Button>
 
       <div className="flex items-center gap-2">

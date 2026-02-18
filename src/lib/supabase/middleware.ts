@@ -55,9 +55,16 @@ export async function updateSession(request: NextRequest) {
 
   // Use getUser() to properly verify the session (getSession is not sufficient for security)
   // but this is the necessary auth check - we just eliminated calling it for non-auth routes
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    const {
+      data: { user: fetchedUser },
+    } = await supabase.auth.getUser();
+    user = fetchedUser;
+  } catch {
+    // Treat refresh token errors as unauthenticated to avoid noisy logs.
+    user = null;
+  }
 
   // If user is not authenticated and trying to access protected route
   if (!user && isProtectedRoute) {

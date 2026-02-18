@@ -22,6 +22,8 @@ export interface Profile {
   position: string;
   role: UserRole;
   avatar_url: string | null;
+  instagram_username: string | null;
+  password_changed_at: string | null;
   created_at: string;
 }
 

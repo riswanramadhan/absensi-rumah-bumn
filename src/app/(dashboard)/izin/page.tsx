@@ -17,6 +17,7 @@ import { FileText, Plus, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircl
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
+import { ApprovalPopup } from '@/components/shared/ApprovalPopup';
 import type { LeaveRequest } from '@/types/database';
 
 export default function IzinPage() {
@@ -32,6 +33,13 @@ export default function IzinPage() {
   const router = useRouter();
   const { toast } = useToast();
   const supabase = useMemo(() => createClient(), []);
+  const [approvalPopup, setApprovalPopup] = useState<{
+    open: boolean;
+    type: 'izin' | 'sakit';
+    status: 'approved' | 'rejected' | 'hold';
+    message: string;
+    reviewerNotes?: string;
+  }>({ open: false, type: 'izin', status: 'approved', message: '' });
 
   const fetchLeaveRequests = async () => {
     if (!profile?.id) {
@@ -69,6 +77,7 @@ export default function IzinPage() {
         },
         () => {
           fetchLeaveRequests();
+          // Show approval popup for status changes
         }
       )
       .subscribe();
@@ -186,16 +195,25 @@ export default function IzinPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <FileText className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Izin / Sakit</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">Izin / Sakit</h1>
         </div>
-        <Button onClick={() => router.push('/izin/pengajuan')}>
+        <Button onClick={() => router.push('/izin/pengajuan')} className="min-h-[44px] active:scale-[0.98] transition-transform">
           <Plus className="mr-2 h-4 w-4" />
           Ajukan Izin/Sakit
         </Button>
       </div>
+
+      <ApprovalPopup
+        open={approvalPopup.open}
+        onClose={() => setApprovalPopup(prev => ({ ...prev, open: false }))}
+        type={approvalPopup.type}
+        status={approvalPopup.status}
+        message={approvalPopup.message}
+        reviewerNotes={approvalPopup.reviewerNotes}
+      />
 
       {/* Flow Info */}
       <Card className="bg-blue-50 border-blue-200">
@@ -221,67 +239,113 @@ export default function IzinPage() {
               Belum ada pengajuan izin/sakit
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tipe</TableHead>
-                  <TableHead>Tanggal Mulai</TableHead>
-                  <TableHead>Tanggal Selesai</TableHead>
-                  <TableHead>Alasan</TableHead>
-                  <TableHead>Lampiran</TableHead>
-                  <TableHead>Status & Detail</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaveRequests.map((req) => (
-                  <TableRow key={req.id}>
-                    <TableCell className="capitalize font-medium">{req.type}</TableCell>
-                    <TableCell>{formatDateTable(req.start_date)}</TableCell>
-                    <TableCell>{formatDateTable(req.end_date)}</TableCell>
-                    <TableCell className="max-w-[300px]">
-                      <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
-                    </TableCell>
-                    <TableCell>
-                      {req.attachment_url ? (
-                        <div className="flex items-center gap-2">
-                          {/\.(jpg|jpeg|png|gif|webp)$/i.test(req.attachment_url) ? (
-                            <a
-                              href={req.attachment_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="group relative h-10 w-10 overflow-hidden rounded border border-border transition-all hover:ring-2 hover:ring-primary"
-                            >
-                              <img
-                                src={req.attachment_url}
-                                alt="Lampiran"
-                                className="h-full w-full object-cover"
-                                loading="lazy"
-                              />
-                            </a>
+            <>
+              {/* Desktop Table */}
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tipe</TableHead>
+                      <TableHead>Tanggal Mulai</TableHead>
+                      <TableHead>Tanggal Selesai</TableHead>
+                      <TableHead>Alasan</TableHead>
+                      <TableHead>Lampiran</TableHead>
+                      <TableHead>Status & Detail</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {leaveRequests.map((req) => (
+                      <TableRow key={req.id}>
+                        <TableCell className="capitalize font-medium">{req.type}</TableCell>
+                        <TableCell>{formatDateTable(req.start_date)}</TableCell>
+                        <TableCell>{formatDateTable(req.end_date)}</TableCell>
+                        <TableCell className="max-w-[300px]">
+                          <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
+                        </TableCell>
+                        <TableCell>
+                          {req.attachment_url ? (
+                            <div className="flex items-center gap-2">
+                              {/\.(jpg|jpeg|png|gif|webp)$/i.test(req.attachment_url) ? (
+                                <a
+                                  href={req.attachment_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group relative h-10 w-10 overflow-hidden rounded border border-border transition-all hover:ring-2 hover:ring-primary"
+                                >
+                                  <img
+                                    src={req.attachment_url}
+                                    alt="Lampiran"
+                                    className="h-full w-full object-cover"
+                                    loading="lazy"
+                                  />
+                                </a>
+                              ) : (
+                                <FileIcon className="h-5 w-5 text-muted-foreground" />
+                              )}
+                              <a
+                                href={req.attachment_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline flex items-center gap-1"
+                              >
+                                <Download className="h-3 w-3" /> Lihat
+                              </a>
+                            </div>
                           ) : (
-                            <FileIcon className="h-5 w-5 text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">-</span>
                           )}
-                          <a
-                            href={req.attachment_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-primary hover:underline flex items-center gap-1"
-                          >
-                            <Download className="h-3 w-3" /> Lihat
-                          </a>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="min-w-[220px]">
+                        </TableCell>
+                        <TableCell className="min-w-[220px]">
+                          {statusBadge(req.status)}
+                          {getStatusDetail(req)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card Layout */}
+              <div className="space-y-3 sm:hidden">
+                {leaveRequests.map((req) => (
+                  <div key={req.id} className="rounded-lg border p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold capitalize">{req.type}</span>
                       {statusBadge(req.status)}
-                      {getStatusDetail(req)}
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <span className="text-xs text-muted-foreground">Mulai:</span>
+                        <p className="font-medium">{formatDateTable(req.start_date)}</p>
+                      </div>
+                      <div>
+                        <span className="text-xs text-muted-foreground">Selesai:</span>
+                        <p className="font-medium">{formatDateTable(req.end_date)}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground">Alasan:</span>
+                      <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
+                    </div>
+                    {req.attachment_url && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">Lampiran:</span>
+                        {/\.(jpg|jpeg|png|gif|webp)$/i.test(req.attachment_url) ? (
+                          <a href={req.attachment_url} target="_blank" rel="noopener noreferrer" className="h-10 w-10 overflow-hidden rounded border">
+                            <img src={req.attachment_url} alt="Lampiran" className="h-full w-full object-cover" loading="lazy" />
+                          </a>
+                        ) : (
+                          <a href={req.attachment_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1">
+                            <FileIcon className="h-4 w-4" /> Lihat
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    {getStatusDetail(req)}
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

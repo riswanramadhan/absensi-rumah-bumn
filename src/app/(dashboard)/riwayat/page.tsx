@@ -80,13 +80,13 @@ export default function RiwayatPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <History className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Riwayat Absensi</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">Riwayat Absensi</h1>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         <Select value={selectedMonth.toString()} onValueChange={(v) => setSelectedMonth(parseInt(v))}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-36 min-h-[44px] sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -96,7 +96,7 @@ export default function RiwayatPage() {
           </SelectContent>
         </Select>
         <Select value={selectedYear.toString()} onValueChange={(v) => setSelectedYear(parseInt(v))}>
-          <SelectTrigger className="w-28">
+          <SelectTrigger className="w-24 min-h-[44px] sm:w-28">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -149,34 +149,69 @@ export default function RiwayatPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tanggal</TableHead>
-                    <TableHead>Check-in</TableHead>
-                    <TableHead>Check-out</TableHead>
-                    <TableHead>Foto Masuk</TableHead>
-                    <TableHead>Foto Pulang</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {attendances.map((att: Attendance) => (
-                    <TableRow key={att.id}>
-                      <TableCell className="font-medium">{formatDateTable(att.date)}</TableCell>
-                      <TableCell>{formatTimeShort(att.check_in_time)}</TableCell>
-                      <TableCell>{formatTimeShort(att.check_out_time)}</TableCell>
-                      <TableCell>
-                        <PhotoThumbnail url={att.check_in_photo} label={`Check-in ${formatDateTable(att.date)}`} />
-                      </TableCell>
-                      <TableCell>
-                        <PhotoThumbnail url={att.check_out_photo} label={`Check-out ${formatDateTable(att.date)}`} />
-                      </TableCell>
-                      <TableCell>{statusBadge(att.status)}</TableCell>
+              {/* Desktop Table */}
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Check-in</TableHead>
+                      <TableHead>Check-out</TableHead>
+                      <TableHead>Foto Masuk</TableHead>
+                      <TableHead>Foto Pulang</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {attendances.map((att: Attendance) => (
+                      <TableRow key={att.id}>
+                        <TableCell className="font-medium">{formatDateTable(att.date)}</TableCell>
+                        <TableCell>{formatTimeShort(att.check_in_time)}</TableCell>
+                        <TableCell>{formatTimeShort(att.check_out_time)}</TableCell>
+                        <TableCell>
+                          <PhotoThumbnail url={att.check_in_photo} label={`Check-in ${formatDateTable(att.date)}`} />
+                        </TableCell>
+                        <TableCell>
+                          <PhotoThumbnail url={att.check_out_photo} label={`Check-out ${formatDateTable(att.date)}`} />
+                        </TableCell>
+                        <TableCell>{statusBadge(att.status)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card Layout */}
+              <div className="space-y-3 sm:hidden">
+                {attendances.map((att: Attendance) => (
+                  <div key={att.id} className="rounded-lg border p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">{formatDateTable(att.date)}</span>
+                      {statusBadge(att.status)}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <span className="text-xs text-muted-foreground">Check-in</span>
+                        <p className="font-medium">{formatTimeShort(att.check_in_time) || '--:--'}</p>
+                      </div>
+                      <div>
+                        <span className="text-xs text-muted-foreground">Check-out</span>
+                        <p className="font-medium">{formatTimeShort(att.check_out_time) || '--:--'}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">Masuk:</span>
+                        <PhotoThumbnail url={att.check_in_photo} label={`Check-in ${formatDateTable(att.date)}`} />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">Pulang:</span>
+                        <PhotoThumbnail url={att.check_out_photo} label={`Check-out ${formatDateTable(att.date)}`} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </CardContent>
@@ -197,7 +232,7 @@ export default function RiwayatPage() {
                 <img
                   src={previewPhoto.url}
                   alt={previewPhoto.label}
-                  className="max-h-[60vh] w-auto rounded-lg object-contain"
+                  className="max-h-[80vh] w-auto rounded-lg object-contain"
                 />
               </div>
               <div className="flex justify-end gap-2 p-3 border-t">
