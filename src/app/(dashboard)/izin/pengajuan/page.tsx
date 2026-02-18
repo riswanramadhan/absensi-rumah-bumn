@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Loader2, Upload } from 'lucide-react';
+import { generateGenZMessage } from '@/utils/gen-z-messages';
 
 export default function PengajuanIzinPage() {
   const [leaveType, setLeaveType] = useState('');
@@ -56,7 +57,7 @@ export default function PengajuanIzinPage() {
         throw new Error(result.error || 'Gagal mengajukan izin/sakit');
       }
 
-      toast({ title: 'Berhasil!', description: 'Pengajuan izin/sakit berhasil dikirim. Menunggu persetujuan.' });
+      toast({ title: 'Berhasil!', description: generateGenZMessage('leave_submitted') });
       router.push('/izin');
     } catch (err) {
       toast({

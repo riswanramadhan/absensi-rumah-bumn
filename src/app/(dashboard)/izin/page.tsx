@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { formatDateTable } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
-import { FileText, Plus, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircle, CheckCircle2, XCircle, ClipboardList, Pencil, Loader2, RefreshCw } from 'lucide-react';
+import { FileText, Plus, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircle, CheckCircle2, XCircle, ClipboardList, Pencil, Loader2, RefreshCw, Download, ImageIcon, FileIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
@@ -228,6 +228,7 @@ export default function IzinPage() {
                   <TableHead>Tanggal Mulai</TableHead>
                   <TableHead>Tanggal Selesai</TableHead>
                   <TableHead>Alasan</TableHead>
+                  <TableHead>Lampiran</TableHead>
                   <TableHead>Status & Detail</TableHead>
                 </TableRow>
               </TableHeader>
@@ -239,6 +240,39 @@ export default function IzinPage() {
                     <TableCell>{formatDateTable(req.end_date)}</TableCell>
                     <TableCell className="max-w-[300px]">
                       <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
+                    </TableCell>
+                    <TableCell>
+                      {req.attachment_url ? (
+                        <div className="flex items-center gap-2">
+                          {/\.(jpg|jpeg|png|gif|webp)$/i.test(req.attachment_url) ? (
+                            <a
+                              href={req.attachment_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group relative h-10 w-10 overflow-hidden rounded border border-border transition-all hover:ring-2 hover:ring-primary"
+                            >
+                              <img
+                                src={req.attachment_url}
+                                alt="Lampiran"
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            </a>
+                          ) : (
+                            <FileIcon className="h-5 w-5 text-muted-foreground" />
+                          )}
+                          <a
+                            href={req.attachment_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1"
+                          >
+                            <Download className="h-3 w-3" /> Lihat
+                          </a>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
                     </TableCell>
                     <TableCell className="min-w-[220px]">
                       {statusBadge(req.status)}

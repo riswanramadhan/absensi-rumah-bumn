@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-const COLORS = ['#2563eb', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981'];
+const COLORS = ['#2563eb', '#f59e0b', '#ef4444', '#6b7280', '#8b5cf6', '#10b981'];
 
 interface DailyData {
   day: string;

@@ -13,6 +13,10 @@ export const metadata: Metadata = {
   title: "Sistem Absensi Digital - Rumah BUMN Makassar",
   description: "Sistem absensi digital untuk peserta magang Rumah BUMN Makassar",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/logo-rumah-bumn.png",
+    apple: "/logo-rumah-bumn.png",
+  },
 };
 
 export const viewport: Viewport = {

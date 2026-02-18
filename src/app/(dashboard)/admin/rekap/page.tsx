@@ -8,18 +8,21 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { formatDateTable, formatTimeShort, getMonthName } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
-import { ClipboardList, Download, Search } from 'lucide-react';
+import { ClipboardList, Download, Search, Camera, FileDown, Loader2, Image as ImageIcon } from 'lucide-react';
 import type { Attendance } from '@/types/database';
 
 export default function RekapPage() {
   const [attendances, setAttendances] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery] = useState('');
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -30,7 +33,7 @@ export default function RekapPage() {
 
       const { data } = await supabase
         .from('attendances')
-        .select('id,user_id,date,check_in_time,check_out_time,status, profiles(full_name, division, position, username)')
+        .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
         .gte('date', startDate)
         .lte('date', endDate)
         .order('date', { ascending: true })
@@ -50,43 +53,161 @@ export default function RekapPage() {
   });
 
   const handleExportExcel = async () => {
+    setExporting(true);
     try {
-      const { utils, writeFile } = await import('xlsx');
+      const ExcelJS = (await import('exceljs')).default;
+      const { saveAs } = await import('file-saver');
 
-      const exportData = filteredAttendances.map(att => {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Rekap Absensi');
+
+      // Define columns
+      worksheet.columns = [
+        { header: 'No', key: 'no', width: 5 },
+        { header: 'Tanggal', key: 'tanggal', width: 14 },
+        { header: 'Nama', key: 'nama', width: 25 },
+        { header: 'Divisi', key: 'divisi', width: 20 },
+        { header: 'Jabatan', key: 'jabatan', width: 20 },
+        { header: 'Check-in', key: 'checkin', width: 10 },
+        { header: 'Foto Masuk', key: 'foto_masuk', width: 15 },
+        { header: 'Check-out', key: 'checkout', width: 10 },
+        { header: 'Foto Keluar', key: 'foto_keluar', width: 15 },
+        { header: 'Status', key: 'status', width: 15 },
+      ];
+
+      // Style header row
+      const headerRow = worksheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
+      headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+      headerRow.height = 25;
+
+      // Add data rows with photos
+      for (let i = 0; i < filteredAttendances.length; i++) {
+        const att = filteredAttendances[i];
         const p = att.profiles as unknown as { full_name: string; division: string; position: string } | undefined;
-        return {
-          'Tanggal': formatDateTable(att.date),
-          'Nama': p?.full_name || '',
-          'Divisi': p?.division || '',
-          'Jabatan': p?.position || '',
-          'Check-in': formatTimeShort(att.check_in_time),
-          'Check-out': formatTimeShort(att.check_out_time),
-          'Status': att.status,
+        
+        const rowIndex = i + 2;
+        const row = worksheet.addRow({
+          no: i + 1,
+          tanggal: formatDateTable(att.date),
+          nama: p?.full_name || '',
+          divisi: p?.division || '',
+          jabatan: p?.position || '',
+          checkin: formatTimeShort(att.check_in_time),
+          foto_masuk: '',
+          checkout: formatTimeShort(att.check_out_time),
+          foto_keluar: '',
+          status: att.status,
+        });
+        row.height = 60;
+        row.alignment = { vertical: 'middle' };
+
+        // Helper: fetch image and convert to base64
+        const fetchImageBase64 = async (url: string): Promise<string | null> => {
+          try {
+            const response = await fetch(url);
+            if (!response.ok) return null;
+            const blob = await response.blob();
+            return new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.onerror = () => resolve(null);
+              reader.readAsDataURL(blob);
+            });
+          } catch { return null; }
         };
+
+        // Try to embed check-in photo
+        if (att.check_in_photo) {
+          const base64 = await fetchImageBase64(att.check_in_photo);
+          if (base64) {
+            const imageId = workbook.addImage({ base64, extension: 'jpeg' });
+            worksheet.addImage(imageId, {
+              tl: { col: 6, row: rowIndex - 1 },
+              ext: { width: 80, height: 55 },
+            });
+          }
+        }
+
+        // Try to embed check-out photo
+        if (att.check_out_photo) {
+          const base64 = await fetchImageBase64(att.check_out_photo);
+          if (base64) {
+            const imageId = workbook.addImage({ base64, extension: 'jpeg' });
+            worksheet.addImage(imageId, {
+              tl: { col: 8, row: rowIndex - 1 },
+              ext: { width: 80, height: 55 },
+            });
+          }
+        }
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Rekap_Absensi_${getMonthName(selectedMonth)}_${selectedYear}.xlsx`);
+    } catch (err) {
+      console.error('Export error:', err);
+      alert('Gagal export data');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    try {
+      const BOM = '\uFEFF';
+      const headers = ['No', 'Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Check-in', 'Check-out', 'Status', 'Foto Masuk URL', 'Foto Keluar URL'];
+      
+      const rows = filteredAttendances.map((att, i) => {
+        const p = att.profiles as unknown as { full_name: string; division: string; position: string } | undefined;
+        return [
+          i + 1,
+          formatDateTable(att.date),
+          `"${(p?.full_name || '').replace(/"/g, '""')}"`,
+          `"${(p?.division || '').replace(/"/g, '""')}"`,
+          `"${(p?.position || '').replace(/"/g, '""')}"`,
+          formatTimeShort(att.check_in_time),
+          formatTimeShort(att.check_out_time),
+          att.status,
+          att.check_in_photo || '',
+          att.check_out_photo || '',
+        ].join(',');
       });
 
-      const ws = utils.json_to_sheet(exportData);
-      const wb = utils.book_new();
-      utils.book_append_sheet(wb, ws, 'Rekap Absensi');
-      writeFile(wb, `Rekap_Absensi_${getMonthName(selectedMonth)}_${selectedYear}.xlsx`);
+      const csv = BOM + headers.join(',') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Absensi_${getMonthName(selectedMonth)}_${selectedYear}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch {
-      alert('Gagal export data');
+      alert('Gagal export CSV');
     }
   };
 
   return (
     <ProtectedRoute allowedRoles={['administrator_sistem', 'pimpinan_sistem']}>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <ClipboardList className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold">Rekap Data Absensi</h1>
           </div>
-          <Button onClick={handleExportExcel} variant="outline">
-            <Download className="mr-2 h-4 w-4" />
-            Export Excel
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleExportCSV} variant="outline" size="sm">
+              <FileDown className="mr-2 h-4 w-4" />
+              CSV
+            </Button>
+            <Button onClick={handleExportExcel} variant="outline" size="sm" disabled={exporting}>
+              {exporting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Exporting...</>
+              ) : (
+                <><Download className="mr-2 h-4 w-4" />Excel + Foto</>
+              )}
+            </Button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -134,40 +255,115 @@ export default function RekapPage() {
             ) : filteredAttendances.length === 0 ? (
               <p className="py-8 text-center text-muted-foreground">Tidak ada data</p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tanggal</TableHead>
-                    <TableHead>Nama</TableHead>
-                    <TableHead>Divisi</TableHead>
-                    <TableHead>Check-in</TableHead>
-                    <TableHead>Check-out</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredAttendances.map((att) => {
-                    const p = att.profiles as unknown as { full_name: string; division: string } | undefined;
-                    return (
-                      <TableRow key={att.id}>
-                        <TableCell>{formatDateTable(att.date)}</TableCell>
-                        <TableCell className="font-medium">{p?.full_name}</TableCell>
-                        <TableCell>{p?.division}</TableCell>
-                        <TableCell>{formatTimeShort(att.check_in_time)}</TableCell>
-                        <TableCell>{formatTimeShort(att.check_out_time)}</TableCell>
-                        <TableCell>
-                          <Badge variant={att.status === 'hadir' ? 'success' : att.status === 'izin' ? 'warning' : 'destructive'}>
-                            {att.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Nama</TableHead>
+                      <TableHead>Divisi</TableHead>
+                      <TableHead>Check-in</TableHead>
+                      <TableHead>Foto Masuk</TableHead>
+                      <TableHead>Check-out</TableHead>
+                      <TableHead>Foto Keluar</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAttendances.map((att) => {
+                      const p = att.profiles as unknown as { full_name: string; division: string } | undefined;
+                      return (
+                        <TableRow key={att.id}>
+                          <TableCell>{formatDateTable(att.date)}</TableCell>
+                          <TableCell className="font-medium">{p?.full_name}</TableCell>
+                          <TableCell>{p?.division}</TableCell>
+                          <TableCell>{formatTimeShort(att.check_in_time)}</TableCell>
+                          <TableCell>
+                            {att.check_in_photo ? (
+                              <button
+                                onClick={() => setPreviewPhoto(att.check_in_photo)}
+                                className="relative group"
+                              >
+                                <img
+                                  src={att.check_in_photo}
+                                  alt="Foto Masuk"
+                                  className="h-12 w-12 rounded-lg object-cover border hover:opacity-80 transition-opacity"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Camera className="h-4 w-4 text-white drop-shadow-md" />
+                                </div>
+                              </button>
+                            ) : (
+                              <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
+                                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>{formatTimeShort(att.check_out_time)}</TableCell>
+                          <TableCell>
+                            {att.check_out_photo ? (
+                              <button
+                                onClick={() => setPreviewPhoto(att.check_out_photo)}
+                                className="relative group"
+                              >
+                                <img
+                                  src={att.check_out_photo}
+                                  alt="Foto Keluar"
+                                  className="h-12 w-12 rounded-lg object-cover border hover:opacity-80 transition-opacity"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Camera className="h-4 w-4 text-white drop-shadow-md" />
+                                </div>
+                              </button>
+                            ) : (
+                              <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
+                                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={att.status === 'hadir' ? 'success' : att.status === 'izin' ? 'warning' : 'destructive'}>
+                              {att.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>
+
+        {/* Photo Preview Modal */}
+        <Dialog open={!!previewPhoto} onOpenChange={() => setPreviewPhoto(null)}>
+          <DialogContent className="max-w-lg p-2">
+            {previewPhoto && (
+              <div className="relative">
+                <img
+                  src={previewPhoto}
+                  alt="Preview Foto Absensi"
+                  className="w-full rounded-lg"
+                />
+                <a
+                  href={previewPhoto}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute bottom-3 right-3"
+                >
+                  <Button size="sm" variant="secondary">
+                    <Download className="mr-1 h-3 w-3" />
+                    Download
+                  </Button>
+                </a>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedRoute>
   );

@@ -64,8 +64,15 @@ export async function POST(request: NextRequest) {
       attachmentUrl = publicUrl;
     }
 
+    // Get user profile for notification message
+    const { data: userProfile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .single();
+
     // Insert leave request
-    const { error } = await supabase.from('leave_requests').insert({
+    const { data: newLeave, error } = await supabase.from('leave_requests').insert({
       user_id: user.id,
       type: leaveType,
       start_date: startDate,
@@ -73,10 +80,27 @@ export async function POST(request: NextRequest) {
       reason,
       attachment_url: attachmentUrl,
       status: 'pending_verifikasi',
-    });
+    }).select('id').single();
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    // Create notifications for admin & pimpinan
+    const { data: admins } = await supabase
+      .from('profiles')
+      .select('id')
+      .in('role', ['administrator_sistem', 'pimpinan_sistem']);
+
+    if (admins && admins.length > 0) {
+      const notifications = admins.map((admin) => ({
+        user_id: admin.id,
+        type: 'leave_submitted' as const,
+        title: `Pengajuan ${leaveType === 'sakit' ? 'Sakit' : 'Izin'} Baru`,
+        message: `${userProfile?.full_name || 'User'} mengajukan ${leaveType} untuk tanggal ${startDate} s/d ${endDate}`,
+        reference_id: newLeave?.id || null,
+      }));
+      await supabase.from('notifications').insert(notifications);
     }
 
     return NextResponse.json({ success: true });
@@ -192,6 +216,24 @@ export async function PATCH(request: NextRequest) {
           .eq('id', id);
 
         if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+        // Notify pimpinan that a request has been verified and needs approval
+        const { data: pimpinans } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('role', 'pimpinan_sistem');
+        if (pimpinans && pimpinans.length > 0) {
+          await supabase.from('notifications').insert(
+            pimpinans.map((p) => ({
+              user_id: p.id,
+              type: 'leave_verified' as const,
+              title: 'Pengajuan Siap Disetujui',
+              message: `Pengajuan ${leaveReq.type} telah diverifikasi dan menunggu approval Anda`,
+              reference_id: id,
+            }))
+          );
+        }
+
         return NextResponse.json({ success: true });
       }
 
@@ -216,6 +258,16 @@ export async function PATCH(request: NextRequest) {
           .eq('id', id);
 
         if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+        // Notify user that their request is on hold
+        await supabase.from('notifications').insert({
+          user_id: leaveReq.user_id,
+          type: 'leave_hold' as const,
+          title: 'Pengajuan Di-hold',
+          message: `Pengajuan ${leaveReq.type} kamu di-hold. Cek catatan dan edit jika perlu.`,
+          reference_id: id,
+        });
+
         return NextResponse.json({ success: true });
       }
 
@@ -255,6 +307,15 @@ export async function PATCH(request: NextRequest) {
           );
         }
 
+        // Notify user that their leave is approved
+        await supabase.from('notifications').insert({
+          user_id: leaveReq.user_id,
+          type: 'leave_approved' as const,
+          title: `${leaveReq.type === 'sakit' ? 'Sakit' : 'Izin'} Disetujui`,
+          message: `Pengajuan ${leaveReq.type} kamu telah disetujui! ${leaveReq.start_date} s/d ${leaveReq.end_date}`,
+          reference_id: id,
+        });
+
         return NextResponse.json({ success: true });
       }
 
@@ -281,6 +342,16 @@ export async function PATCH(request: NextRequest) {
           .eq('id', id);
 
         if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+        // Notify user that their leave is rejected
+        await supabase.from('notifications').insert({
+          user_id: leaveReq.user_id,
+          type: 'leave_rejected' as const,
+          title: `${leaveReq.type === 'sakit' ? 'Sakit' : 'Izin'} Ditolak`,
+          message: `Pengajuan ${leaveReq.type} kamu ditolak. Alasan: ${rejection_reason}`,
+          reference_id: id,
+        });
+
         return NextResponse.json({ success: true });
       }
 

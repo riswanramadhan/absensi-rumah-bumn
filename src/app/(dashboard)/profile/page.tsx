@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ProfileLoading from './loading';
 import { UserCircle, Loader2 } from 'lucide-react';
+import ProfilePictureUpload from '@/components/profile/ProfilePictureUpload';
+import { generateGenZMessage } from '@/utils/gen-z-messages';
 import type { Profile } from '@/types/database';
 
 export default function ProfilePage() {
@@ -52,7 +54,7 @@ export default function ProfilePage() {
 
       if (error) throw error;
 
-      toast({ title: 'Berhasil', description: 'Profil berhasil diperbarui' });
+      toast({ title: 'Berhasil', description: generateGenZMessage('profile_updated') });
       refetchProfile();
     } catch {
       toast({ title: 'Gagal', description: 'Gagal memperbarui profil', variant: 'destructive' });
@@ -74,10 +76,12 @@ export default function ProfilePage() {
           <CardTitle className="text-lg">Informasi Pribadi</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="mb-6 flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
-              {profile.full_name?.charAt(0).toUpperCase()}
-            </div>
+          <div className="mb-6 flex items-center gap-5">
+            <ProfilePictureUpload
+              currentAvatarUrl={profile.avatar_url}
+              fullName={profile.full_name}
+              onUploaded={refetchProfile}
+            />
             <div>
               <h2 className="text-xl font-bold">{profile.full_name}</h2>
               <p className="text-muted-foreground">@{profile.username}</p>

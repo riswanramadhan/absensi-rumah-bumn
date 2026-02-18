@@ -4,6 +4,8 @@ export type AttendanceStatus = 'hadir' | 'izin' | 'sakit' | 'tanpa_keterangan';
 export type LeaveType = 'izin' | 'sakit';
 export type LeaveStatus = 'pending_verifikasi' | 'hold' | 'verified' | 'approved' | 'rejected';
 
+export type NotificationType = 'leave_submitted' | 'leave_approved' | 'leave_rejected' | 'leave_hold' | 'leave_verified';
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -19,6 +21,18 @@ export interface Profile {
   division: string;
   position: string;
   role: UserRole;
+  avatar_url: string | null;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  reference_id: string | null;
+  is_read: boolean;
   created_at: string;
 }
 

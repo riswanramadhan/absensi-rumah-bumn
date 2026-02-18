@@ -1,7 +1,7 @@
 "use client"
 
 import { useAuth } from '@/hooks/useAuth';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,8 +11,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Menu, LogOut, User, Building2 } from 'lucide-react';
+import { Menu, LogOut, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { NotificationCenter } from '@/components/notifications/NotificationCenter';
+import Image from 'next/image';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -46,17 +48,29 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       </Button>
 
       <div className="flex items-center gap-2">
-        <Building2 className="h-6 w-6 text-primary" />
+        <Image
+          src="/logo-rumah-bumn.png"
+          alt="Rumah BUMN Makassar"
+          width={32}
+          height={32}
+          className="h-8 w-8 object-contain"
+        />
         <h1 className="hidden text-lg font-bold text-primary sm:block">
           Rumah BUMN Makassar
         </h1>
       </div>
 
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-2">
+        {/* Notification Center */}
+        <NotificationCenter userId={profile?.id} role={profile?.role} />
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
+                {profile?.avatar_url && (
+                  <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
+                )}
                 <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
                   {initials}
                 </AvatarFallback>

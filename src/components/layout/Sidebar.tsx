@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import Image from 'next/image';
 import {
   LayoutDashboard,
   Clock,
@@ -15,7 +16,6 @@ import {
   BarChart3,
   ClipboardList,
   X,
-  Building2,
   Shield,
   Send,
   Crown,
@@ -84,7 +84,13 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       >
         {/* Logo */}
         <div className="flex h-16 items-center gap-2 border-b px-4">
-          <Building2 className="h-7 w-7 text-primary" />
+          <Image
+            src="/logo-rumah-bumn.png"
+            alt="Rumah BUMN"
+            width={28}
+            height={28}
+            className="h-7 w-7 object-contain"
+          />
           <div>
             <h2 className="text-sm font-bold text-primary">Rumah BUMN</h2>
             <p className="text-xs text-muted-foreground">Makassar</p>
@@ -158,9 +164,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {profile && (
           <div className="border-t p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                {profile.full_name?.charAt(0).toUpperCase()}
-              </div>
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.full_name}
+                  className="h-9 w-9 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                  {profile.full_name?.charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{profile.full_name}</p>
                 <p className="truncate text-xs text-muted-foreground capitalize flex items-center gap-1">
