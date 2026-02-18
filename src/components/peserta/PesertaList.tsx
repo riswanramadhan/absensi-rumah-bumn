@@ -211,7 +211,7 @@ function ProfileDetail({ profile }: { profile: Profile }) {
         <div className="flex items-start gap-3">
           <MapPin className="h-5 w-5 text-primary mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-muted-foreground">Asal Kota</p>
+            <p className="text-sm font-medium text-muted-foreground">Alamat</p>
             <p className="font-medium">{profile.address || '-'}</p>
             {/* Using address as proxy for 'Asal' since birth_place isn't always 'Current city' */}
           </div>
