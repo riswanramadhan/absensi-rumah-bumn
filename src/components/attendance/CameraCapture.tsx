@@ -121,31 +121,31 @@ function drawWatermark(
   // Time
   ctx.font = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#fbbf24';
-  ctx.fillText(`⏰ ${timeStr}`, tx, ty);
+  ctx.fillText(`[Waktu] ${timeStr}`, tx, ty);
   ty += lineHeight;
 
   // Location
   ctx.font = `${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#e5e7eb';
-  ctx.fillText(`📍 ${locationStr}`, tx, ty);
+  ctx.fillText(`[Lokasi] ${locationStr}`, tx, ty);
   ty += lineHeight;
 
   // User name
   ctx.font = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`👤 ${info.userName || '-'}`, tx, ty);
+  ctx.fillText(`[Nama] ${info.userName || '-'}`, tx, ty);
   ty += lineHeight;
 
   // User position
   ctx.font = `${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#d1d5db';
-  ctx.fillText(`📋 ${info.userPosition || '-'}`, tx, ty);
+  ctx.fillText(`- ${info.userPosition || '-'}`, tx, ty);
   ty += lineHeight;
 
   // Brand
   ctx.font = `bold ${fontSizeBrand}px Arial, sans-serif`;
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🏢 Rumah BUMN Makassar', tx, ty);
+  ctx.fillText('Rumah BUMN Makassar', tx, ty);
 }
 
 export function CameraCapture({
@@ -358,11 +358,11 @@ export function CameraCapture({
             {/* Live watermark overlay (visible on camera preview) */}
             <div className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-4 py-3 text-white text-[13px] leading-relaxed max-w-[75%] pointer-events-none select-none">
               <p className="font-bold text-sm">{formatDate(currentTime)}</p>
-              <p className="text-yellow-300 font-bold">⏰ {formatTime(currentTime)}</p>
-              <p className="text-gray-300">📍 {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
-              <p className="text-white font-bold">👤 {userName || '-'}</p>
-              <p className="text-gray-300">📋 {userPosition || '-'}</p>
-              <p className="font-bold text-emerald-400">🏢 Rumah BUMN Makassar</p>
+              <p className="text-yellow-300 font-bold">[Waktu] {formatTime(currentTime)}</p>
+              <p className="text-gray-300">[Lokasi] {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
+              <p className="text-white font-bold">[Nama] {userName || '-'}</p>
+              <p className="text-gray-300">- {userPosition || '-'}</p>
+              <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
             </div>
           </div>
           <div className="mt-4 flex justify-center gap-3">

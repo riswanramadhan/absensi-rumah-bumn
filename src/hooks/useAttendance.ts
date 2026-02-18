@@ -16,6 +16,7 @@ export function useAttendance(userId?: string) {
     total_hadir: 0,
     total_izin: 0,
     total_sakit: 0,
+    total_tanpa_keterangan: 0,
     total_days: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -66,10 +67,12 @@ export function useAttendance(userId?: string) {
       const hadir = (data || []).filter((a: Attendance) => a.status === 'hadir').length;
       const izin = (data || []).filter((a: Attendance) => a.status === 'izin').length;
       const sakit = (data || []).filter((a: Attendance) => a.status === 'sakit').length;
+      const tanpa = (data || []).filter((a: Attendance) => a.status === 'tanpa_keterangan').length;
       setStats({
         total_hadir: hadir,
         total_izin: izin,
         total_sakit: sakit,
+        total_tanpa_keterangan: tanpa,
         total_days: (data || []).length,
       });
     } catch {
@@ -95,6 +98,8 @@ export function useAttendance(userId?: string) {
       check_out_longitude: prev?.check_out_longitude || null,
       check_out_photo: prev?.check_out_photo || null,
       status: 'hadir' as const,
+      auto_marked: null,
+      marked_at: null,
       created_at: prev?.created_at || new Date().toISOString(),
     }));
   }, [userId]);

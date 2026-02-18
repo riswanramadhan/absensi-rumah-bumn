@@ -16,27 +16,30 @@ import {
   FileText,
   Stethoscope,
   Sparkles,
+  AlertTriangle,
+  Hand,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatTimeShort } from '@/utils/date-formatter';
+import { getDailyMessage } from '@/utils/gen-z-messages';
 import DashboardLoading from './loading';
 
 const MOTIVATIONAL_CHECKIN = [
-  "Semangat bekerja hari ini! Kamu pasti bisa! 💪",
-  "Hari baru, semangat baru! Berikan yang terbaik! ✨",
-  "Good morning! Jadikan hari ini produktif! 🌟",
-  "Kamu sudah selangkah lebih maju dari yang lain! 🚀",
-  "Terus berkarya dan jangan menyerah! 🔥",
-  "Setiap usaha pasti akan berbuah hasil! 🌻",
+  "Semangat bekerja hari ini! Kamu pasti bisa!",
+  "Hari baru, semangat baru! Berikan yang terbaik!",
+  "Good morning! Jadikan hari ini produktif!",
+  "Kamu sudah selangkah lebih maju dari yang lain!",
+  "Terus berkarya dan jangan menyerah!",
+  "Setiap usaha pasti akan berbuah hasil!",
 ];
 
 const MOTIVATIONAL_CHECKOUT = [
-  "Kerja hari ini luar biasa! Istirahat yang cukup ya! 🌙",
-  "Good job! Sampai jumpa besok dengan semangat baru! 🎉",
-  "Kamu hebat! Nikmati waktu istirahatmu! ⭐",
-  "Terima kasih atas dedikasimu hari ini! 🙏",
-  "Absensi lengkap! Besok semangat lagi ya! 🌈",
-  "Selamat beristirahat, besok kita gaspol lagi! 💤",
+  "Kerja hari ini luar biasa! Istirahat yang cukup ya!",
+  "Good job! Sampai jumpa besok dengan semangat baru!",
+  "Kamu hebat! Nikmati waktu istirahatmu!",
+  "Terima kasih atas dedikasimu hari ini!",
+  "Absensi lengkap! Besok semangat lagi ya!",
+  "Selamat beristirahat, besok kita gaspol lagi!",
 ];
 
 function getMotivationalMessage(type: 'checkin' | 'checkout'): string {
@@ -76,8 +79,8 @@ export default function DashboardPage() {
 
   const getStatusBadge = () => {
     if (isPimpinan) return <Badge variant="secondary">Pimpinan Sistem</Badge>;
-    if (hasCheckedOut) return <Badge variant="success">✅ Absensi Hari Ini Selesai</Badge>;
-    if (hasCheckedIn) return <Badge variant="warning">✅ Sudah Check-in</Badge>;
+    if (hasCheckedOut) return <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Absensi Hari Ini Selesai</Badge>;
+    if (hasCheckedIn) return <Badge variant="warning" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Sudah Check-in</Badge>;
     return <Badge variant="destructive">Belum Absensi</Badge>;
   };
 
@@ -95,8 +98,8 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {/* Welcome */}
       <div>
-        <h1 className="text-2xl font-bold">
-          Selamat datang, {profile?.full_name?.split(' ')[0]}! 👋
+        <h1 className="text-2xl font-bold flex items-center gap-2">
+          Selamat datang, {profile?.full_name?.split(' ')[0]}! <Hand className="h-6 w-6 text-amber-500" />
         </h1>
         <p className="text-muted-foreground">
           {profile?.division} - {profile?.position}
@@ -211,7 +214,7 @@ export default function DashboardPage() {
       </Card>
 
       {/* Monthly Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="flex items-center gap-4 p-6">
             <div className="rounded-full bg-green-100 p-3">
@@ -244,6 +247,18 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm text-muted-foreground">Sakit</p>
               <p className="text-3xl font-bold text-red-600">{stats.total_sakit}</p>
+              <p className="text-xs text-muted-foreground">hari bulan ini</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-6">
+            <div className="rounded-full bg-gray-100 p-3">
+              <AlertTriangle className="h-6 w-6 text-gray-600" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Tanpa Ket.</p>
+              <p className="text-3xl font-bold text-gray-600">{stats.total_tanpa_keterangan}</p>
               <p className="text-xs text-muted-foreground">hari bulan ini</p>
             </div>
           </CardContent>

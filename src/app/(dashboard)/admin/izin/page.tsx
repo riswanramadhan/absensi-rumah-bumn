@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { formatDateTable } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
-import { CheckCircle, PauseCircle, Eye, FileText, Search, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle, PauseCircle, Eye, FileText, Search, Loader2, ArrowRight, Clock as ClockIcon, CheckCircle2, XCircle, ClipboardList } from 'lucide-react';
 import type { LeaveRequest } from '@/types/database';
 
 export default function AdminIzinPage() {
@@ -100,7 +100,7 @@ export default function AdminIzinPage() {
         hold: 'Pengajuan di-hold',
       };
 
-      toast({ title: 'Berhasil! ✅', description: actionLabels[action] });
+      toast({ title: 'Berhasil!', description: actionLabels[action] });
       setAdminNotes('');
       setHoldNote('');
       fetchLeaveRequests();
@@ -123,11 +123,11 @@ export default function AdminIzinPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending_verifikasi': return <Badge variant="warning">⏳ Menunggu Verifikasi</Badge>;
-      case 'hold': return <Badge variant="secondary">⏸️ Di-hold</Badge>;
-      case 'verified': return <Badge className="bg-blue-600">✔️ Terverifikasi</Badge>;
-      case 'approved': return <Badge variant="success">✅ Disetujui</Badge>;
-      case 'rejected': return <Badge variant="destructive">❌ Ditolak</Badge>;
+      case 'pending_verifikasi': return <Badge variant="warning" className="flex items-center gap-1"><ClockIcon className="h-3 w-3" /> Menunggu Verifikasi</Badge>;
+      case 'hold': return <Badge variant="secondary" className="flex items-center gap-1"><PauseCircle className="h-3 w-3" /> Di-hold</Badge>;
+      case 'verified': return <Badge className="bg-blue-600 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> Terverifikasi</Badge>;
+      case 'approved': return <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Disetujui</Badge>;
+      case 'rejected': return <Badge variant="destructive" className="flex items-center gap-1"><XCircle className="h-3 w-3" /> Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
     }
   };
@@ -296,7 +296,7 @@ export default function AdminIzinPage() {
         {/* Flow Info */}
         <Card className="bg-blue-50 border-blue-200">
           <CardContent className="p-4">
-            <p className="text-sm text-blue-800 font-medium">📋 Alur Persetujuan Izin (Bertingkat):</p>
+            <p className="text-sm text-blue-800 font-medium flex items-center gap-1"><ClipboardList className="h-4 w-4" /> Alur Persetujuan Izin (Bertingkat):</p>
             <div className="flex items-center gap-2 mt-2 text-xs text-blue-700 flex-wrap">
               <Badge variant="outline" className="border-blue-300">1. Peserta Submit</Badge>
               <ArrowRight className="h-3 w-3" />

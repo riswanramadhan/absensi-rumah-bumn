@@ -24,15 +24,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Administrator cannot do attendance
+    // Pimpinan cannot do attendance (monitoring only)
     const { data: userProfile } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
-    if (userProfile?.role === 'administrator_sistem') {
-      return NextResponse.json({ error: 'Administrator Sistem tidak dapat melakukan absensi' }, { status: 403 });
+    if (userProfile?.role === 'pimpinan_sistem') {
+      return NextResponse.json({ error: 'Pimpinan Sistem tidak perlu melakukan absensi' }, { status: 403 });
     }
 
     const formData = await request.formData();

@@ -9,9 +9,10 @@ import { CameraCapture } from './CameraCapture';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
-import { CheckCircle2, ArrowLeft, Sparkles } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Sparkles, Clock as ClockIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatTimeShort } from '@/utils/date-formatter';
+import { generateGenZMessage } from '@/utils/gen-z-messages';
 
 interface AttendanceButtonProps {
   type: 'check-in' | 'check-out';
@@ -86,8 +87,8 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
       // Show success
       setStep('success');
       toast({
-        title: 'Berhasil! ✅',
-        description: `${title} berhasil dicatat.`,
+        title: 'Berhasil!',
+        description: generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out'),
         variant: 'success' as 'default',
       });
 
@@ -175,16 +176,14 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Data absensi Anda telah dicatat dengan sukses
               </p>
-              <p className="mt-1 text-sm font-medium text-green-600">
-                🕒 Waktu: {formatTimeShort(new Date().toISOString())}
+              <p className="mt-1 text-sm font-medium text-green-600 flex items-center gap-1">
+                <ClockIcon className="h-4 w-4" /> Waktu: {formatTimeShort(new Date().toISOString())}
               </p>
             </div>
             <div className="rounded-lg bg-amber-50 p-3 flex items-start gap-2 w-full max-w-sm">
               <Sparkles className="h-5 w-5 mt-0.5 text-amber-500" />
               <p className="text-sm text-amber-700">
-                {type === 'check-in'
-                  ? 'Semangat bekerja hari ini! Kamu pasti bisa! 💪'
-                  : 'Kerja hari ini luar biasa! Istirahat yang cukup ya! 🌙'}
+                {generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out')}
               </p>
             </div>
             <Button onClick={() => router.push('/dashboard')} className="mt-4">

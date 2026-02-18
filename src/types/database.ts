@@ -1,6 +1,6 @@
 export type UserRole = 'peserta_magang' | 'administrator_sistem' | 'pimpinan_sistem';
 export type Gender = 'Laki-laki' | 'Perempuan';
-export type AttendanceStatus = 'hadir' | 'izin' | 'sakit';
+export type AttendanceStatus = 'hadir' | 'izin' | 'sakit' | 'tanpa_keterangan';
 export type LeaveType = 'izin' | 'sakit';
 export type LeaveStatus = 'pending_verifikasi' | 'hold' | 'verified' | 'approved' | 'rejected';
 
@@ -35,6 +35,8 @@ export interface Attendance {
   check_out_longitude: number | null;
   check_out_photo: string | null;
   status: AttendanceStatus;
+  auto_marked: boolean | null;
+  marked_at: string | null;
   created_at: string;
   // Joined data
   profiles?: Profile;
@@ -60,6 +62,10 @@ export interface LeaveRequest {
   rejected_at: string | null;
   rejection_reason: string | null;
   admin_notes: string | null;
+  reviewer_notes: string | null;
+  is_edited: boolean | null;
+  edit_history: Record<string, unknown>[] | null;
+  edited_at: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -88,5 +94,6 @@ export interface AttendanceStats {
   total_hadir: number;
   total_izin: number;
   total_sakit: number;
+  total_tanpa_keterangan: number;
   total_days: number;
 }

@@ -30,6 +30,7 @@ export default function RiwayatPage() {
       case 'hadir': return <Badge variant="success">Hadir</Badge>;
       case 'izin': return <Badge variant="warning">Izin</Badge>;
       case 'sakit': return <Badge variant="destructive">Sakit</Badge>;
+      case 'tanpa_keterangan': return <Badge variant="outline" className="border-gray-400 text-gray-600">Tanpa Keterangan</Badge>;
       default: return <Badge>{status}</Badge>;
     }
   };
@@ -66,7 +67,7 @@ export default function RiwayatPage() {
       </div>
 
       {/* Stats Summary */}
-      <div className="grid gap-3 grid-cols-3">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
         <Card>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-green-600">{stats.total_hadir}</p>
@@ -83,6 +84,12 @@ export default function RiwayatPage() {
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-red-600">{stats.total_sakit}</p>
             <p className="text-xs text-muted-foreground">Sakit</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <p className="text-2xl font-bold text-gray-600">{stats.total_tanpa_keterangan}</p>
+            <p className="text-xs text-muted-foreground">Tanpa Ket.</p>
           </CardContent>
         </Card>
       </div>

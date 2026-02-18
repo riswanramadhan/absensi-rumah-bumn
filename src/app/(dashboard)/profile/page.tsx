@@ -95,7 +95,7 @@ export default function ProfilePage() {
             <div><span className="text-muted-foreground">Tempat Lahir:</span> {profile.birth_place}</div>
             <div><span className="text-muted-foreground">Tanggal Lahir:</span> {profile.birth_date}</div>
             <div><span className="text-muted-foreground">No. WhatsApp:</span> {profile.phone}</div>
-            <div><span className="text-muted-foreground">Role:</span> <span className="capitalize">{profile.role === 'administrator_sistem' ? 'Administrator Sistem' : 'Peserta Magang'}</span></div>
+            <div><span className="text-muted-foreground">Role:</span> <span className="capitalize">{profile.role === 'pimpinan_sistem' ? 'Pimpinan Sistem' : profile.role === 'administrator_sistem' ? 'Administrator Sistem' : 'Peserta Magang'}</span></div>
           </div>
         </CardContent>
       </Card>

@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
-import { Users, Pencil, Trash2, Search, Loader2 } from 'lucide-react';
+import { Users, Pencil, Trash2, Search, Loader2, Crown, Shield, GraduationCap } from 'lucide-react';
 import { formatDateTable } from '@/utils/date-formatter';
 import type { Profile } from '@/types/database';
 
@@ -89,9 +89,9 @@ export default function UsersPage() {
 
   const roleBadge = (role: string) => {
     switch (role) {
-      case 'pimpinan_sistem': return <Badge variant="secondary">👑 Pimpinan Sistem</Badge>;
-      case 'administrator_sistem': return <Badge>🛡️ Administrator Sistem</Badge>;
-      default: return <Badge variant="outline">🎓 Peserta Magang</Badge>;
+      case 'pimpinan_sistem': return <Badge variant="secondary" className="flex items-center gap-1"><Crown className="h-3 w-3" /> Pimpinan Sistem</Badge>;
+      case 'administrator_sistem': return <Badge className="flex items-center gap-1"><Shield className="h-3 w-3" /> Administrator Sistem</Badge>;
+      default: return <Badge variant="outline" className="flex items-center gap-1"><GraduationCap className="h-3 w-3" /> Peserta Magang</Badge>;
     }
   };
 

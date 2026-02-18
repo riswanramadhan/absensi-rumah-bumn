@@ -18,6 +18,8 @@ import {
   Building2,
   Shield,
   Send,
+  Crown,
+  GraduationCap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -37,7 +39,7 @@ const navItems: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/absensi', label: 'Absensi', icon: Clock, roles: ['peserta_magang', 'administrator_sistem'] },
   { href: '/riwayat', label: 'Riwayat Absensi', icon: History, roles: ['peserta_magang', 'administrator_sistem'] },
-  { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['peserta_magang'] },
+  { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['peserta_magang', 'administrator_sistem'] },
   { href: '/profile', label: 'Profil', icon: UserCircle },
 ];
 
@@ -161,8 +163,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium">{profile.full_name}</p>
-                <p className="truncate text-xs text-muted-foreground capitalize">
-                  {profile.role === 'pimpinan_sistem' ? '👑 Pimpinan Sistem' : profile.role === 'administrator_sistem' ? '🛡️ Administrator Sistem' : '🎓 Peserta Magang'}
+                <p className="truncate text-xs text-muted-foreground capitalize flex items-center gap-1">
+                  {profile.role === 'pimpinan_sistem' ? <><Crown className="h-3 w-3" /> Pimpinan Sistem</> : profile.role === 'administrator_sistem' ? <><Shield className="h-3 w-3" /> Administrator Sistem</> : <><GraduationCap className="h-3 w-3" /> Peserta Magang</>}
                 </p>
               </div>
             </div>

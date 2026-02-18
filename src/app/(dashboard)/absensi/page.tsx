@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LogIn, LogOut, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import { formatTimeShort } from '@/utils/date-formatter';
+import { getDailyMessage } from '@/utils/gen-z-messages';
 
 export default function AbsensiPage() {
   const router = useRouter();
@@ -51,7 +52,7 @@ export default function AbsensiPage() {
           <h1 className="text-2xl font-bold">Absensi</h1>
           <p className="text-muted-foreground">Pilih jenis absensi yang ingin dilakukan</p>
         </div>
-        {isComplete && <Badge variant="success">✅ Lengkap</Badge>}
+        {isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
         {hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
         {!hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
       </div>
@@ -100,7 +101,7 @@ export default function AbsensiPage() {
               disabled={hasCheckedIn}
               onClick={() => router.push('/absensi/check-in')}
             >
-              {hasCheckedIn ? '✅ Sudah Check-in' : 'Mulai Check-in'}
+              {hasCheckedIn ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-in</> : 'Mulai Check-in'}
             </Button>
           </CardContent>
         </Card>
@@ -130,7 +131,7 @@ export default function AbsensiPage() {
               disabled={!hasCheckedIn || hasCheckedOut}
               onClick={() => router.push('/absensi/check-out')}
             >
-              {hasCheckedOut ? '✅ Sudah Check-out' : !hasCheckedIn ? 'Check-in Dulu' : 'Mulai Check-out'}
+              {hasCheckedOut ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-out</> : !hasCheckedIn ? 'Check-in Dulu' : 'Mulai Check-out'}
             </Button>
           </CardContent>
         </Card>
@@ -142,7 +143,7 @@ export default function AbsensiPage() {
           <CardContent className="flex items-center gap-3 py-4">
             <Sparkles className="h-6 w-6 text-green-500 shrink-0" />
             <p className="text-sm text-green-700">
-              Absensi hari ini sudah lengkap! Kerja bagus — semangat terus! 💪
+              {getDailyMessage('attendance_complete')}
             </p>
           </CardContent>
         </Card>
