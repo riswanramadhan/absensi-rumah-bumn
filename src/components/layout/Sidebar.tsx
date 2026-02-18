@@ -37,6 +37,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/peserta', label: 'Daftar Peserta', icon: Users },
   { href: '/absensi', label: 'Absensi', icon: Clock, roles: ['peserta_magang', 'administrator_sistem'] },
   { href: '/riwayat', label: 'Riwayat Absensi', icon: History, roles: ['peserta_magang', 'administrator_sistem'] },
   { href: '/izin', label: 'Izin / Sakit', icon: FileText, roles: ['peserta_magang', 'administrator_sistem'] },
