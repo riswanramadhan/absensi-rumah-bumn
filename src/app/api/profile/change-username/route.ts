@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { buildAuthEmail, PRIMARY_AUTH_EMAIL_DOMAIN } from '@/lib/auth-email';
+import { createClient as createAdminClient } from '@supabase/supabase-js';
+import { buildAuthEmail } from '@/lib/auth-email';
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -87,13 +88,54 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    // Update email in auth using configured domain
-    const newEmail = buildAuthEmail(trimmed);
-    console.log(`[change-username] Updating user ${user.id} to new email: ${newEmail}`);
+    // Update auth email using Service Role Key (bypasses email confirmation)
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    const { error: authError } = await supabase.auth.updateUser({
+    if (!supabaseUrl || !serviceRoleKey) {
+      // ROLLBACK - can't update auth email without service role key
+      console.error('[change-username] SUPABASE_SERVICE_ROLE_KEY is not set! Rolling back profile change.');
+      await supabase
+        .from('profiles')
+        .update({ username: currentProfile?.username })
+        .eq('id', user.id);
+
+      return NextResponse.json(
+        { error: 'Konfigurasi server tidak lengkap (Service Role Key). Hubungi administrator.' },
+        { status: 500 }
+      );
+    }
+
+    const supabaseAdmin = createAdminClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const newEmail = buildAuthEmail(trimmed);
+    console.log(`[change-username] Updating user ${user.id} auth email to: ${newEmail}`);
+    console.log(`[change-username] Using SUPABASE_URL: ${supabaseUrl}`);
+    console.log(`[change-username] Service Role Key length: ${serviceRoleKey.length}`);
+
+    // First verify the admin client works by getting the user
+    const { data: existingAuthUser, error: getUserError } = await supabaseAdmin.auth.admin.getUserById(user.id);
+    if (getUserError || !existingAuthUser) {
+      console.error('[change-username] Failed to get auth user with admin client:', getUserError);
+      await supabase
+        .from('profiles')
+        .update({ username: currentProfile?.username })
+        .eq('id', user.id);
+
+      return NextResponse.json(
+        { error: 'Service Role Key tidak valid atau tidak punya akses admin. Periksa SUPABASE_SERVICE_ROLE_KEY.' },
+        { status: 500 }
+      );
+    }
+
+    console.log(`[change-username] Current auth email: ${existingAuthUser.user?.email}`);
+
+    const { data: updatedUser, error: authError } = await supabaseAdmin.auth.admin.updateUserById(user.id, {
       email: newEmail,
-      data: { username: trimmed },
+      user_metadata: { username: trimmed },
+      email_confirm: true,
     });
 
     if (authError) {
@@ -103,12 +145,28 @@ export async function PATCH(request: NextRequest) {
         .update({ username: currentProfile?.username })
         .eq('id', user.id);
 
-      const hint = authError.message.includes('invalid')
-        ? ` Pastikan domain email valid (NEXT_PUBLIC_AUTH_EMAIL_DOMAIN=${PRIMARY_AUTH_EMAIL_DOMAIN}).`
-        : '';
+      console.error('[change-username] Auth update error:', authError);
+      return NextResponse.json(
+        { error: 'Gagal mengubah email auth: ' + authError.message },
+        { status: 500 }
+      );
+    }
+
+    // Verify the update actually worked
+    const { data: verifyUser } = await supabaseAdmin.auth.admin.getUserById(user.id);
+    const actualEmail = verifyUser?.user?.email;
+    console.log(`[change-username] After update - expected: ${newEmail}, actual: ${actualEmail}`);
+
+    if (actualEmail !== newEmail) {
+      console.error(`[change-username] Email mismatch! Expected ${newEmail} but got ${actualEmail}`);
+      // Rollback profile
+      await supabase
+        .from('profiles')
+        .update({ username: currentProfile?.username })
+        .eq('id', user.id);
 
       return NextResponse.json(
-        { error: 'Gagal mengubah username di authentication: ' + authError.message + hint },
+        { error: `Email auth tidak berubah. Expected: ${newEmail}, Actual: ${actualEmail}. Kemungkinan Supabase butuh konfirmasi email dimatikan.` },
         { status: 500 }
       );
     }
@@ -117,6 +175,7 @@ export async function PATCH(request: NextRequest) {
       success: true,
       message: 'Username berhasil diubah',
       newUsername: trimmed,
+      newAuthEmail: newEmail,
     });
   } catch {
     return NextResponse.json(

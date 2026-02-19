@@ -169,6 +169,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <img
                   src={profile.avatar_url}
                   alt={profile.full_name}
+                  loading="lazy"
                   className="h-9 w-9 rounded-full object-cover"
                 />
               ) : (

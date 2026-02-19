@@ -35,9 +35,12 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const emailCandidates = getAuthEmailCandidates(username);
+      const trimmedUsername = username.trim().toLowerCase();
+      const emailCandidates = getAuthEmailCandidates(trimmedUsername);
       let lastError: Error | null = null;
+      let loginSuccess = false;
 
+      // Try login with email candidates derived from entered username
       for (const email of emailCandidates) {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -45,6 +48,7 @@ export default function LoginPage() {
         });
 
         if (!error) {
+          loginSuccess = true;
           lastError = null;
           break;
         }
@@ -52,7 +56,35 @@ export default function LoginPage() {
         lastError = error;
       }
 
-      if (lastError) {
+      // If direct email login failed, try to find the actual auth email
+      // This handles the case where username was changed in profiles but
+      // the auth email didn't update (e.g., missing service role key)
+      if (!loginSuccess) {
+        try {
+          const res = await fetch('/api/auth/resolve-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: trimmedUsername }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.email && !emailCandidates.includes(data.email)) {
+              const { error } = await supabase.auth.signInWithPassword({
+                email: data.email,
+                password,
+              });
+              if (!error) {
+                loginSuccess = true;
+                lastError = null;
+              }
+            }
+          }
+        } catch {
+          // Silently fail - fallback lookup is best-effort
+        }
+      }
+
+      if (!loginSuccess || lastError) {
         toast({
           title: 'Login Gagal',
           description: 'Username atau password salah. Silakan coba lagi.',
@@ -61,7 +93,7 @@ export default function LoginPage() {
         return;
       }
 
-      setWelcomeName(username);
+      setWelcomeName(trimmedUsername);
       setShowSuccess(true);
       setTimeout(() => {
         router.push('/dashboard');

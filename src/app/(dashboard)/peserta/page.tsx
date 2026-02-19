@@ -3,17 +3,17 @@ import PesertaList from '@/components/peserta/PesertaList';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const metadata = {
-  title: 'Daftar Peserta Magang | Rumah BUMN',
-  description: 'Daftar peserta magang aktif di Rumah BUMN',
+  title: 'Daftar Anggota | Rumah BUMN',
+  description: 'Daftar seluruh anggota di Rumah BUMN Makassar',
 };
 
 export default function PesertaPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Daftar Peserta Magang</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Daftar Anggota</h1>
         <p className="text-muted-foreground">
-          Kenali rekan-rekan sesama peserta magang di Rumah BUMN.
+          Kenali seluruh anggota di Rumah BUMN Makassar.
         </p>
       </div>
 

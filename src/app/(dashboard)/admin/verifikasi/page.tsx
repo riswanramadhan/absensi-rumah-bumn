@@ -147,7 +147,7 @@ export default function VerifikasiPage() {
                                     <DialogTitle>Foto Check-in - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_in_photo} alt="Check-in" className="w-full rounded-lg" />
+                                  <img src={att.check_in_photo} alt="Check-in" loading="lazy" className="w-full rounded-lg" />
                                 </DialogContent>
                               </Dialog>
                             )}
@@ -163,7 +163,7 @@ export default function VerifikasiPage() {
                                     <DialogTitle>Foto Check-out - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_out_photo} alt="Check-out" className="w-full rounded-lg" />
+                                  <img src={att.check_out_photo} alt="Check-out" loading="lazy" className="w-full rounded-lg" />
                                 </DialogContent>
                               </Dialog>
                             )}

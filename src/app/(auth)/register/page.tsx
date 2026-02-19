@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Eye, EyeOff, Instagram } from 'lucide-react';
 import Image from 'next/image';
+import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
 
 const DIVISIONS = [
   'Program Development',
@@ -55,7 +56,14 @@ export default function RegisterPage() {
   const supabase = createClient();
 
   const updateForm = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    // Auto-capitalize name-like fields
+    let processedValue = value;
+    if (['full_name', 'university', 'major', 'birth_place'].includes(field)) {
+      processedValue = capitalizeWords(value);
+    } else if (field === 'address') {
+      processedValue = capitalizeFirstLetter(value);
+    }
+    setFormData(prev => ({ ...prev, [field]: processedValue }));
   };
 
   const validateForm = (): string | null => {
@@ -115,7 +123,7 @@ export default function RegisterPage() {
         return;
       }
 
-      // 2. Create profile
+      // 2. Create profile FIRST (before any auth state change triggers profile fetch)
       const { error: profileError } = await supabase.from('profiles').insert({
         id: authData.user.id,
         full_name: formData.full_name.trim(),
@@ -139,7 +147,21 @@ export default function RegisterPage() {
         return;
       }
 
+      // 3. Explicitly sign in to establish a fresh session with profile data ready
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password: formData.password,
+      });
+
+      if (signInError) {
+        // signUp already created session, just proceed
+        console.warn('Post-registration sign-in failed, using signup session:', signInError.message);
+      }
+
       toast({ title: 'Berhasil!', description: 'Akun berhasil dibuat. Mengalihkan ke dashboard...' });
+      
+      // Small delay to ensure auth state change is picked up
+      await new Promise(resolve => setTimeout(resolve, 300));
       router.push('/dashboard');
       router.refresh();
     } catch {

@@ -12,6 +12,7 @@ import ProfileLoading from './loading';
 import { UserCircle, Loader2, Eye, EyeOff, Lock, AtSign, Instagram, Check, X as XIcon, KeyRound, UserPen } from 'lucide-react';
 import ProfilePictureUpload from '@/components/profile/ProfilePictureUpload';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
+import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
 import { SuccessPopup } from '@/components/shared/SuccessPopup';
 import type { Profile } from '@/types/database';
 
@@ -290,7 +291,7 @@ export default function ProfilePage() {
                 <Label>Nama Lengkap</Label>
                 <Input
                   value={formData.full_name || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                  onChange={(e) => setFormData(prev => ({ ...prev, full_name: capitalizeWords(e.target.value) }))}
                   className="min-h-[44px]"
                 />
               </div>
@@ -308,7 +309,7 @@ export default function ProfilePage() {
                 <Label>Universitas</Label>
                 <Input
                   value={formData.university || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, university: e.target.value }))}
+                  onChange={(e) => setFormData(prev => ({ ...prev, university: capitalizeWords(e.target.value) }))}
                   className="min-h-[44px]"
                 />
               </div>
@@ -316,7 +317,7 @@ export default function ProfilePage() {
                 <Label>Jurusan</Label>
                 <Input
                   value={formData.major || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, major: e.target.value }))}
+                  onChange={(e) => setFormData(prev => ({ ...prev, major: capitalizeWords(e.target.value) }))}
                   className="min-h-[44px]"
                 />
               </div>
@@ -334,7 +335,7 @@ export default function ProfilePage() {
               <Label>Alamat</Label>
               <Input
                 value={formData.address || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                onChange={(e) => setFormData(prev => ({ ...prev, address: capitalizeFirstLetter(e.target.value) }))}
                 className="min-h-[44px]"
               />
             </div>

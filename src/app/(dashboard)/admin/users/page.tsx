@@ -88,12 +88,18 @@ export default function UsersPage() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const { error } = await supabase.from('profiles').delete().eq('id', deleteTarget.id);
-      if (error) throw error;
-      setSuccessPopup({ open: true, title: 'Pengguna Dihapus', message: `${deleteTarget.name} berhasil dihapus dari sistem.` });
+      // Use server-side API for complete deletion (Auth + DB + Storage)
+      const res = await fetch('/api/auth/delete-user', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: deleteTarget.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menghapus pengguna');
+      setSuccessPopup({ open: true, title: 'Pengguna Dihapus', message: `${deleteTarget.name} berhasil dihapus sepenuhnya dari sistem.` });
       fetchUsers();
-    } catch {
-      toast({ title: 'Gagal', description: 'Gagal menghapus pengguna', variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'Gagal', description: err instanceof Error ? err.message : 'Gagal menghapus pengguna', variant: 'destructive' });
     } finally {
       setShowDeleteConfirm(false);
       setDeleteTarget(null);

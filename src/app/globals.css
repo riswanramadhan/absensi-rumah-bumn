@@ -156,3 +156,31 @@ button:active, [role="button"]:active {
   }
 }
 
+/* Role badge glow animations */
+@keyframes role-glow-admin {
+  0%, 100% { box-shadow: 0 0 6px rgba(99, 102, 241, 0.4), 0 0 12px rgba(139, 92, 246, 0.2); }
+  50% { box-shadow: 0 0 10px rgba(99, 102, 241, 0.6), 0 0 20px rgba(139, 92, 246, 0.35); }
+}
+
+@keyframes role-glow-pimpinan {
+  0%, 100% { box-shadow: 0 0 6px rgba(245, 158, 11, 0.4), 0 0 12px rgba(249, 115, 22, 0.2); }
+  50% { box-shadow: 0 0 10px rgba(245, 158, 11, 0.6), 0 0 20px rgba(249, 115, 22, 0.35); }
+}
+
+.animate-role-glow-admin {
+  animation: role-glow-admin 2s ease-in-out infinite;
+}
+
+.animate-role-glow-pimpinan {
+  animation: role-glow-pimpinan 2s ease-in-out infinite;
+}
+
+/* Hide scrollbar for filter chips */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+

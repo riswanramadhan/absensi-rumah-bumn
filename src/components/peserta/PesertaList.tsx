@@ -1,15 +1,14 @@
 "use client"
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Profile } from '@/types/database';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Search, MapPin, GraduationCap, Building2, Instagram, Briefcase } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Search, MapPin, GraduationCap, Building2, Instagram, Briefcase, Crown, Shield } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PesertaList() {
@@ -17,6 +16,7 @@ export default function PesertaList() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
+  const [selectedDivision, setSelectedDivision] = useState<string>('Semua');
 
   useEffect(() => {
     async function fetchProfiles() {
@@ -25,8 +25,8 @@ export default function PesertaList() {
         const { data, error } = await supabase
           .from('profiles')
           .select('*')
-          // Fetch only 'peserta_magang' role to show relevant users
-          .eq('role', 'peserta_magang')
+          // Fetch ALL users (all roles)
+          .order('role', { ascending: true })
           .order('full_name', { ascending: true });
 
         if (error) {
@@ -44,29 +44,57 @@ export default function PesertaList() {
     fetchProfiles();
   }, []);
 
-  const filteredProfiles = profiles.filter((profile) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      profile.full_name?.toLowerCase().includes(query) ||
-      profile.university?.toLowerCase().includes(query) ||
-      profile.major?.toLowerCase().includes(query) ||
-      profile.division?.toLowerCase().includes(query) ||
-      profile.position?.toLowerCase().includes(query)
-    );
-  });
+  // Get unique divisions for filter chips
+  const divisions = useMemo(() => {
+    const divSet = new Set<string>();
+    profiles.forEach(p => {
+      if (p.division) divSet.add(p.division);
+    });
+    return ['Semua', ...Array.from(divSet).sort()];
+  }, [profiles]);
+
+  const filteredProfiles = useMemo(() => {
+    return profiles.filter((profile) => {
+      // Division filter
+      if (selectedDivision !== 'Semua' && profile.division !== selectedDivision) {
+        return false;
+      }
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          profile.full_name?.toLowerCase().includes(query) ||
+          profile.university?.toLowerCase().includes(query) ||
+          profile.major?.toLowerCase().includes(query) ||
+          profile.division?.toLowerCase().includes(query) ||
+          profile.position?.toLowerCase().includes(query) ||
+          profile.username?.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    });
+  }, [profiles, searchQuery, selectedDivision]);
 
   if (loading) {
     return (
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="flex flex-col space-y-3">
-            <Skeleton className="h-[250px] w-full rounded-xl" />
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-[250px]" />
-              <Skeleton className="h-4 w-[200px]" />
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-full max-w-md rounded-lg" />
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-24 rounded-full shrink-0" />
+          ))}
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex flex-col space-y-3">
+              <Skeleton className="h-[250px] w-full rounded-xl" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-[250px]" />
+                <Skeleton className="h-4 w-[200px]" />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }
@@ -77,12 +105,34 @@ export default function PesertaList() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Cari nama, universitas, jurusan, atau divisi..."
+          placeholder="Cari nama, username, universitas, jurusan, atau divisi..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
         />
       </div>
+
+      {/* Division Filter Chips */}
+      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        {divisions.map((div) => (
+          <button
+            key={div}
+            onClick={() => setSelectedDivision(div)}
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 border ${
+              selectedDivision === div
+                ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                : 'bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            {div}
+          </button>
+        ))}
+      </div>
+
+      {/* Count */}
+      <p className="text-sm text-muted-foreground">
+        Menampilkan {filteredProfiles.length} dari {profiles.length} anggota
+      </p>
 
       {/* Grid */}
       {filteredProfiles.length === 0 ? (
@@ -114,20 +164,45 @@ export default function PesertaList() {
   );
 }
 
+function RoleBadgeCard({ role }: { role: string }) {
+  if (role === 'administrator_sistem') {
+    return (
+      <div className="absolute top-3 right-3 z-10">
+        <Badge className="bg-gradient-to-r from-blue-600 to-purple-600 text-white border-0 shadow-lg animate-role-glow-admin flex items-center gap-1 text-xs">
+          <Shield className="h-3 w-3" />
+          Administrator
+        </Badge>
+      </div>
+    );
+  }
+  if (role === 'pimpinan_sistem') {
+    return (
+      <div className="absolute top-3 right-3 z-10">
+        <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 shadow-lg animate-role-glow-pimpinan flex items-center gap-1 text-xs">
+          <Crown className="h-3 w-3" />
+          Pimpinan
+        </Badge>
+      </div>
+    );
+  }
+  return null;
+}
+
 function ProfileCard({ profile, onSelect }: { profile: Profile; onSelect: () => void }) {
-  // Construct avatar URL properly if needed, usually supbase returns the public URL or relative path
-  // If it's a relative path, might need to process it. Assuming full URL for now or relative if configured.
-  
   return (
     <Card 
-      className="group overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer border-muted/60 bg-gradient-to-b from-card to-secondary/10"
+      className="group relative overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer border-muted/60 bg-gradient-to-b from-card to-secondary/10 hover:scale-[1.02]"
       onClick={onSelect}
     >
+      {/* Role Badge */}
+      <RoleBadgeCard role={profile.role} />
+
       <div className="aspect-square relative overflow-hidden bg-muted">
         {profile.avatar_url ? (
             <img 
               src={profile.avatar_url} 
               alt={profile.full_name}
+              loading="lazy"
               className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
             />
         ) : (
@@ -137,9 +212,6 @@ function ProfileCard({ profile, onSelect }: { profile: Profile; onSelect: () => 
             </span>
           </div>
         )}
-        
-        {/* Quick info overlay on hover (desktop) or always visible (mobile) if preferred. 
-            Here sticking to clean look. */}
       </div>
       
       <CardContent className="p-4 space-y-2">
@@ -170,6 +242,12 @@ function ProfileCard({ profile, onSelect }: { profile: Profile; onSelect: () => 
 }
 
 function ProfileDetail({ profile }: { profile: Profile }) {
+  const roleLabel = profile.role === 'pimpinan_sistem' 
+    ? 'Pimpinan Sistem' 
+    : profile.role === 'administrator_sistem' 
+    ? 'Administrator Sistem' 
+    : null;
+
   return (
     <div className="space-y-6 py-2">
       {/* Header with Avatar */}
@@ -181,8 +259,18 @@ function ProfileDetail({ profile }: { profile: Profile }) {
           </AvatarFallback>
         </Avatar>
         
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-2">
           <p className="text-muted-foreground font-medium">@{profile.username}</p>
+          {roleLabel && (
+            <Badge className={`${
+              profile.role === 'pimpinan_sistem'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0'
+                : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white border-0'
+            } shadow-md`}>
+              {profile.role === 'pimpinan_sistem' ? <Crown className="h-3 w-3 mr-1" /> : <Shield className="h-3 w-3 mr-1" />}
+              {roleLabel}
+            </Badge>
+          )}
           <div className="flex items-center justify-center gap-2 text-sm font-medium">
              <Badge variant="outline" className="font-normal">{profile.position || 'Peserta Magang'}</Badge>
              <Badge variant="secondary" className="font-normal">{profile.division || 'Divisi Umum'}</Badge>

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo, u
 import { createClient } from '@/lib/supabase/client';
 import type { Profile } from '@/types/database';
 import type { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { capitalizeWords } from '@/utils/text-transform';
 
 interface AuthContextType {
   user: User | null;
@@ -50,9 +51,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq('id', userId)
         .single();
       if (data) {
-        profileCache.set(userId, { data: data as Profile, timestamp: Date.now() });
+        // Auto-capitalize display names for consistency
+        const normalizedData = {
+          ...data,
+          full_name: capitalizeWords(data.full_name || ''),
+        } as Profile;
+        profileCache.set(userId, { data: normalizedData, timestamp: Date.now() });
+        setProfile(normalizedData);
+      } else {
+        setProfile(null);
       }
-      setProfile(data as Profile | null);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
       setProfile(null);
