@@ -111,7 +111,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-sky-50 p-4">
+    <div
+      className="relative flex min-h-screen items-center justify-center overflow-hidden p-4"
+      style={{
+        backgroundImage: "url('/background_login.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
+      <div className="absolute inset-0 bg-black/25 backdrop-blur-[1px]" aria-hidden="true" />
       <SuccessPopup
         open={showSuccess}
         onClose={() => setShowSuccess(false)}
@@ -123,7 +132,7 @@ export default function LoginPage() {
         autoCloseDelay={2000}
         showConfetti={true}
       />
-      <Card className="w-full max-w-md shadow-xl">
+      <Card className="relative z-10 w-full max-w-md bg-background/95 shadow-xl sm:max-w-lg">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-md border">
             <Image src="/logo-rumah-bumn.png" alt="Rumah BUMN" width={40} height={40} className="h-10 w-10 object-contain" />
