@@ -28,15 +28,19 @@ export default function VerifikasiPage() {
   useEffect(() => {
     const fetchAttendances = async () => {
       setLoading(true);
-      let query = supabase
-        .from('attendances')
-        .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
-        .eq('date', dateFilter)
-        .order('check_in_time', { ascending: true });
+      try {
+        const { data } = await supabase
+          .from('attendances')
+          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
+          .eq('date', dateFilter)
+          .order('check_in_time', { ascending: true });
 
-      const { data } = await query;
-      setAttendances(data || []);
-      setLoading(false);
+        setAttendances(data || []);
+      } catch {
+        setAttendances([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchAttendances();

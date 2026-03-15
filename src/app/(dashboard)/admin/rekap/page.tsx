@@ -28,19 +28,24 @@ export default function RekapPage() {
   useEffect(() => {
     const fetchAll = async () => {
       setLoading(true);
-      const startDate = new Date(selectedYear, selectedMonth, 1).toISOString().split('T')[0];
-      const endDate = new Date(selectedYear, selectedMonth + 1, 0).toISOString().split('T')[0];
+      try {
+        const startDate = new Date(selectedYear, selectedMonth, 1).toISOString().split('T')[0];
+        const endDate = new Date(selectedYear, selectedMonth + 1, 0).toISOString().split('T')[0];
 
-      const { data } = await supabase
-        .from('attendances')
-        .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date', { ascending: true })
-        .limit(500);
+        const { data } = await supabase
+          .from('attendances')
+          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('date', { ascending: true })
+          .limit(500);
 
-      setAttendances(data || []);
-      setLoading(false);
+        setAttendances(data || []);
+      } catch {
+        setAttendances([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchAll();

@@ -12,21 +12,30 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, profileLoaded } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
+    if (loading) return;
+
+    if (!user) {
+      router.replace('/login');
+      return;
     }
-    if (!loading && user && profile && allowedRoles && !allowedRoles.includes(profile.role)) {
-      router.push('/dashboard');
+
+    if (allowedRoles && !profileLoaded) {
+      return;
     }
-  }, [user, profile, loading, router, allowedRoles]);
+
+    if (allowedRoles && (!profile || !allowedRoles.includes(profile.role))) {
+      router.replace('/dashboard');
+    }
+  }, [user, profile, loading, profileLoaded, router, allowedRoles]);
 
   if (loading) return <PageLoading />;
   if (!user) return null;
-  if (allowedRoles && profile && !allowedRoles.includes(profile.role)) return null;
+  if (allowedRoles && !profileLoaded) return <PageLoading />;
+  if (allowedRoles && (!profile || !allowedRoles.includes(profile.role))) return null;
 
   return <>{children}</>;
 }

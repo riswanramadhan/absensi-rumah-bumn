@@ -35,12 +35,18 @@ export default function UsersPage() {
   const supabase = useMemo(() => createClient(), []);
 
   const fetchUsers = useCallback(async () => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id,full_name,username,division,position,role,created_at')
-      .order('full_name', { ascending: true });
-    setUsers(data || []);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id,full_name,username,division,position,role,created_at')
+        .order('full_name', { ascending: true });
+      setUsers(data || []);
+    } catch {
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
   }, [supabase]);
 
   useEffect(() => {

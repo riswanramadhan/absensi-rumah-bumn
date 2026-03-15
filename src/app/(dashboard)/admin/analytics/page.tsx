@@ -26,19 +26,25 @@ export default function AnalyticsPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
-    const endDate = month === 12
-      ? `${year + 1}-01-01`
-      : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    try {
+      const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+      const endDate = month === 12
+        ? `${year + 1}-01-01`
+        : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 
-    const [profilesRes, attendancesRes] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,division,position,role'),
-      supabase.from('attendances').select('id,user_id,date,status,check_in_time,check_out_time').gte('date', startDate).lt('date', endDate),
-    ]);
+      const [profilesRes, attendancesRes] = await Promise.all([
+        supabase.from('profiles').select('id,full_name,division,position,role'),
+        supabase.from('attendances').select('id,user_id,date,status,check_in_time,check_out_time').gte('date', startDate).lt('date', endDate),
+      ]);
 
-    setProfiles(profilesRes.data || []);
-    setAttendances(attendancesRes.data || []);
-    setLoading(false);
+      setProfiles(profilesRes.data || []);
+      setAttendances(attendancesRes.data || []);
+    } catch {
+      setProfiles([]);
+      setAttendances([]);
+    } finally {
+      setLoading(false);
+    }
   }, [supabase, month, year]);
 
   useEffect(() => {
