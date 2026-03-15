@@ -1,0 +1,137 @@
+"Module","Actor","Prerequisite","Test ID","Scenario Description","Test Steps","Expected Result","Status","Notes"
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-01","Register akun baru berhasil","1. Buka halaman `/register`
+2. Isi semua field wajib (nama lengkap, username, password)
+3. Klik tombol ""Daftar""","Akun dibuat, pengguna diarahkan ke halaman login atau langsung ke dashboard","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-02","Register dengan username yang sudah terdaftar","1. Buka halaman `/register`
+2. Isi username yang sudah ada
+3. Klik ""Daftar""","Muncul pesan error bahwa username sudah digunakan","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-03","Register dengan field wajib kosong","1. Buka halaman `/register`
+2. Tinggalkan field wajib kosong
+3. Klik ""Daftar""","Muncul pesan validasi pada field yang kosong","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-04","Login berhasil sebagai Peserta Magang","1. Buka halaman `/login`
+2. Masukkan username dan password yang valid
+3. Klik ""Masuk""","Pengguna masuk ke dashboard","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-05","Login berhasil sebagai Administrator Sistem","1. Login dengan akun administrator","Pengguna masuk ke dashboard dengan menu admin tersedia di sidebar","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-06","Login berhasil sebagai Pimpinan Sistem","1. Login dengan akun pimpinan","Pengguna masuk ke dashboard dengan menu pimpinan tersedia","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-07","Login dengan password salah","1. Buka halaman `/login`
+2. Masukkan username benar, password salah
+3. Klik ""Masuk""","Muncul pesan error ""Username atau password salah""","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-08","Login dengan username tidak terdaftar","1. Buka halaman `/login`
+2. Masukkan username yang tidak terdaftar","Muncul pesan error","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-09","Logout dari sistem","1. Dalam kondisi sudah login
+2. Klik menu atau tombol ""Keluar/Logout""","Sesi berakhir, pengguna diarahkan ke halaman login","",""
+"UAT-01: Autentikasi","Semua Peran","Halaman login terbuka di browser","TC-01-10","Akses halaman dashboard tanpa login","1. Buka URL `/dashboard` tanpa login","Sistem redirect ke halaman `/login`","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-01","Tampilkan status absensi hari ini (belum check-in)","1. Login sebagai peserta magang
+2. Buka halaman `/dashboard`","Status ""Belum Absensi"" tampil, tombol ""Lakukan Absensi Masuk"" tersedia","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-02","Tampilkan status absensi hari ini (sudah check-in)","1. Login setelah melakukan check-in","Status ""Sudah Check-in"" tampil beserta jam check-in, tombol check-out tersedia","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-03","Tampilkan status absensi hari ini (lengkap)","1. Login setelah check-in dan check-out","Status ""Lengkap"" tampil, jam check-in dan check-out tertera","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-04","Tombol quick link Riwayat Absensi berfungsi","1. Di dashboard, klik card ""Riwayat Absensi""","Diarahkan ke halaman `/riwayat`","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-05","Tombol quick link Pengajuan Izin/Sakit berfungsi","1. Di dashboard, klik card ""Pengajuan Izin/Sakit""","Diarahkan ke halaman `/izin/pengajuan`","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-06","Pesan motivasi harian tampil","1. Login dan buka dashboard","Terdapat pesan motivasi / sapaan harian yang relevan","",""
+"UAT-02: Dashboard","Semua Peran","Pengguna sudah login","TC-02-07","Dashboard Pimpinan tidak menampilkan tombol absensi","1. Login sebagai pimpinan
+2. Buka dashboard","Tidak ada tombol check-in/check-out, tersedia informasi ringkasan tim","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-01","Check-in berhasil dari lokasi kantor","1. Aktifkan GPS, pastikan berada di dalam radius kantor
+2. Buka `/absensi/check-in`
+3. Ambil foto selfie
+4. Klik ""Submit Absensi""","Absensi check-in tersimpan, foto dengan watermark (nama, waktu, lokasi, jabatan) tersimpan, status menjadi ""Sudah Check-in""","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-02","Check-in gagal karena di luar radius","1. Pastikan GPS aktif di luar radius kantor
+2. Buka `/absensi/check-in`
+3. Coba submit","Muncul pesan error lokasi tidak valid, absensi tidak tersimpan","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-03","Check-in gagal karena GPS tidak aktif","1. Matikan GPS/lokasi perangkat
+2. Buka `/absensi/check-in`","Muncul pesan peringatan untuk mengaktifkan GPS","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-04","Check-in tanpa foto","1. Buka `/absensi/check-in`
+2. Tidak mengambil foto
+3. Coba submit","Muncul validasi bahwa foto wajib diambil","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-05","Foto selfie mengandung watermark","1. Lakukan check-in berhasil
+2. Lihat foto di riwayat absensi","Foto menampilkan watermark: nama lengkap, waktu, koordinat/nama lokasi, jabatan","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-06","Check-out berhasil setelah check-in","1. Setelah check-in, buka `/absensi/check-out`
+2. Ambil foto selfie
+3. Klik ""Submit Absensi Keluar""","Absensi check-out tersimpan, status hari ini menjadi ""Lengkap""","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-07","Check-out gagal jika belum check-in","1. Buka `/absensi` tanpa melakukan check-in","Tombol check-out tidak aktif (disabled)","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-08","Tidak bisa check-in dua kali dalam satu hari","1. Sudah check-in hari ini
+2. Buka `/absensi/check-in` lagi","Tombol check-in disabled atau muncul notifikasi sudah check-in","",""
+"UAT-03: Absensi (Check-in & Check-out)","Peserta Magang, Administrator Sistem","Pengguna sudah login, GPS aktif, kamera tersedia","TC-03-09","Pimpinan tidak bisa melakukan absensi","1. Login sebagai pimpinan
+2. Buka halaman `/absensi`","Tampil info bahwa pimpinan tidak perlu melakukan absensi","",""
+"UAT-04: Riwayat Absensi","Peserta Magang, Administrator Sistem","Terdapat data absensi di bulan yang akan dilihat","TC-04-01","Tampilkan riwayat absensi bulan ini","1. Login
+2. Buka halaman `/riwayat`","Daftar absensi bulan berjalan tampil dengan status per hari (Hadir, Izin, Sakit, Tanpa Keterangan)","",""
+"UAT-04: Riwayat Absensi","Peserta Magang, Administrator Sistem","Terdapat data absensi di bulan yang akan dilihat","TC-04-02","Filter riwayat berdasarkan bulan dan tahun","1. Di halaman riwayat, pilih bulan dan tahun lain","Data berubah sesuai periode yang dipilih","",""
+"UAT-04: Riwayat Absensi","Peserta Magang, Administrator Sistem","Terdapat data absensi di bulan yang akan dilihat","TC-04-03","Tampilkan statistik kehadiran","1. Buka halaman `/riwayat`","Menampilkan ringkasan: total hadir, izin, sakit, tanpa keterangan","",""
+"UAT-04: Riwayat Absensi","Peserta Magang, Administrator Sistem","Terdapat data absensi di bulan yang akan dilihat","TC-04-04","Lihat foto absensi","1. Di riwayat, klik foto pada salah satu record","Foto selfie dengan watermark tampil dalam preview/dialog","",""
+"UAT-04: Riwayat Absensi","Peserta Magang, Administrator Sistem","Terdapat data absensi di bulan yang akan dilihat","TC-04-05","Tampilkan jam check-in dan check-out","1. Buka riwayat ada data absensi","Kolom jam masuk dan jam keluar tampil dengan benar","",""
+"UAT-05: Pengajuan Izin / Sakit","Peserta Magang, Administrator Sistem","Pengguna sudah login","TC-05-01","Buat pengajuan izin baru berhasil","1. Buka `/izin/pengajuan`
+2. Pilih jenis ""Izin"" 
+3. Isi tanggal, keterangan
+4. Klik ""Ajukan""","Pengajuan tersimpan dengan status ""Pending"", muncul notifikasi sukses","",""
+"UAT-05: Pengajuan Izin / Sakit","Peserta Magang, Administrator Sistem","Pengguna sudah login","TC-05-02","Buat pengajuan sakit dengan lampiran","1. Buka `/izin/pengajuan`
+2. Pilih jenis ""Sakit"" 
+3. Isi field wajib
+4. Upload file lampiran (misalnya surat dokter)
+5. Klik ""Ajukan""","Pengajuan sakit tersimpan beserta file lampiran","",""
+"UAT-05: Pengajuan Izin / Sakit","Peserta Magang, Administrator Sistem","Pengguna sudah login","TC-05-03","Submit pengajuan tanpa field wajib","1. Buka form pengajuan
+2. Tidak isi field wajib
+3. Klik ajukan","Muncul pesan validasi pada field yang kosong","",""
+"UAT-05: Pengajuan Izin / Sakit","Peserta Magang, Administrator Sistem","Pengguna sudah login","TC-05-04","Lihat riwayat pengajuan izin","1. Buka halaman `/izin`","Daftar pengajuan izin beserta status (Pending, Diverifikasi, Disetujui, Ditolak) tampil","",""
+"UAT-05: Pengajuan Izin / Sakit","Peserta Magang, Administrator Sistem","Pengguna sudah login","TC-05-05","Status pengajuan memperlihatkan alur approval","1. Lihat detail pengajuan","Status menunjukkan tahap: Submit → Admin Verifikasi → Pimpinan Approve","",""
+"UAT-06: Profil Pengguna","Semua Peran","Pengguna sudah login","TC-06-01","Lihat profil lengkap","1. Buka halaman `/profile`","Informasi profil tampil: nama, universitas, semester, jurusan, divisi, jabatan, kontak","",""
+"UAT-06: Profil Pengguna","Semua Peran","Pengguna sudah login","TC-06-02","Edit data profil berhasil","1. Buka halaman profile
+2. Klik tombol ""Edit"" 
+3. Ubah salah satu field (misalnya nomor telepon)
+4. Simpan","Data profil berhasil diperbarui, muncul notifikasi sukses","",""
+"UAT-06: Profil Pengguna","Semua Peran","Pengguna sudah login","TC-06-03","Upload foto profil","1. Di halaman profil, klik area foto profil atau tombol ganti foto
+2. Pilih file gambar
+3. Simpan","Foto profil berhasil diperbarui dan tampil di navbar/sidebar","",""
+"UAT-06: Profil Pengguna","Semua Peran","Pengguna sudah login","TC-06-04","Validasi field profil","1. Di halaman edit profil, kosongkan field wajib","Muncul pesan validasi","",""
+"UAT-07: Daftar Peserta","Semua Peran","Pengguna sudah login, terdapat data peserta","TC-07-01","Tampilkan daftar seluruh peserta","1. Buka halaman `/peserta`","Daftar peserta magang tampil dengan nama, divisi, dan posisi","",""
+"UAT-07: Daftar Peserta","Semua Peran","Pengguna sudah login, terdapat data peserta","TC-07-02","Lihat detail profil peserta","1. Di daftar peserta, klik salah satu peserta","Detail profil peserta tampil (nama, universitas, jurusan, dll.)","",""
+"UAT-08: Admin – Verifikasi Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi hari ini","TC-08-01","Tampilkan data absensi harian","1. Buka `/admin/verifikasi`","Daftar kehadiran seluruh peserta hari ini tampil dengan status masing-masing","",""
+"UAT-08: Admin – Verifikasi Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi hari ini","TC-08-02","Filter absensi berdasarkan tanggal","1. Di halaman verifikasi, pilih tanggal lain","Data berubah sesuai tanggal yang dipilih","",""
+"UAT-08: Admin – Verifikasi Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi hari ini","TC-08-03","Filter absensi berdasarkan nama / pencarian","1. Ketik nama di kolom pencarian","Daftar tersaring sesuai kata kunci","",""
+"UAT-08: Admin – Verifikasi Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi hari ini","TC-08-04","Lihat detail foto absensi peserta","1. Klik tombol detail/foto pada salah satu record","Foto selfie peserta dengan watermark tampil","",""
+"UAT-08: Admin – Verifikasi Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi hari ini","TC-08-05","Sistem otomatis tandai ""Tanpa Keterangan""","1. Pastikan ada peserta yang tidak absen dan tidak mengajukan izin/sakit","Pada akhir hari (atau saat dilihat esok hari), peserta tersebut tercatat sebagai ""Tanpa Keterangan""","",""
+"UAT-09: Admin – Rekap Bulanan","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi beberapa hari","TC-09-01","Tampilkan rekap bulanan","1. Buka `/admin/rekap`
+2. Pilih bulan dan tahun","Tabel rekap absensi seluruh peserta untuk periode tersebut tampil","",""
+"UAT-09: Admin – Rekap Bulanan","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi beberapa hari","TC-09-02","Filter rekap berdasarkan bulan dan tahun","1. Ganti bulan/tahun di filter","Data rekap berubah sesuai periode","",""
+"UAT-09: Admin – Rekap Bulanan","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi beberapa hari","TC-09-03","Export rekap ke Excel berhasil","1. Di halaman rekap, klik tombol ""Export Excel""","File `.xlsx` berhasil diunduh, berisi data rekap absensi lengkap","",""
+"UAT-09: Admin – Rekap Bulanan","Administrator Sistem, Pimpinan Sistem","Login sebagai admin/pimpinan, terdapat data absensi beberapa hari","TC-09-04","Format file Excel valid","1. Buka file Excel hasil export","File terbuka tanpa error, kolom terisi (nama, tanggal, status hadir, izin, sakit, tanpa keterangan)","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-01","Tampilkan daftar pengajuan izin","1. Buka `/admin/izin`","Daftar pengajuan izin dari seluruh peserta tampil beserta statusnya","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-02","Filter pengajuan berdasarkan status","1. Pilih filter status (Pending, Diverifikasi, Ditolak, dll.)","Daftar tersaring sesuai status","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-03","Filter pengajuan berdasarkan nama","1. Ketik nama peserta di kolom pencarian","Daftar tersaring sesuai kata kunci","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-04","Verifikasi pengajuan izin","1. Pilih pengajuan dengan status ""Pending"" 
+2. Klik ""Verifikasi"" 
+3. Konfirmasi aksi","Status berubah menjadi ""Diverifikasi"", pengajuan diteruskan ke pimpinan untuk approval final","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-05","Hold pengajuan izin","1. Pilih pengajuan
+2. Klik ""Hold"" 
+3. Isi alasan hold","Status berubah menjadi ""Hold"", alasan tersimpan","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-06","Tolak pengajuan izin","1. Pilih pengajuan
+2. Klik ""Tolak"" 
+3. Isi alasan penolakan
+4. Konfirmasi","Status berubah menjadi ""Ditolak"", alasan penolakan tersimpan","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-07","Lihat lampiran pengajuan sakit","1. Klik tombol detail pada pengajuan sakit
+2. Lihat lampiran","File lampiran (surat dokter, dll.) dapat dibuka atau diunduh","",""
+"UAT-10: Admin – Kelola Pengajuan Izin","Administrator Sistem","Login sebagai administrator, terdapat pengajuan izin dengan status ""Pending""","TC-10-08","Alur approval tampil dengan jelas","1. Lihat halaman kelola izin","Alur approval tertera: Peserta Submit → Admin Verifikasi/Hold → Pimpinan Approve/Reject","",""
+"UAT-11: Pimpinan – Approval Final Izin","Pimpinan Sistem","Login sebagai pimpinan, terdapat pengajuan izin yang sudah ""Diverifikasi"" oleh admin","TC-11-01","Tampilkan daftar pengajuan yang menunggu approval","1. Buka `/admin/approval`","Pengajuan izin yang sudah diverifikasi admin tampil menunggu approval pimpinan","",""
+"UAT-11: Pimpinan – Approval Final Izin","Pimpinan Sistem","Login sebagai pimpinan, terdapat pengajuan izin yang sudah ""Diverifikasi"" oleh admin","TC-11-02","Approve pengajuan izin","1. Pilih pengajuan ""Diverifikasi"" 
+2. Klik ""Approve"" 
+3. Konfirmasi","Status berubah menjadi ""Disetujui"", record absensi peserta diperbarui menjadi izin/sakit","",""
+"UAT-11: Pimpinan – Approval Final Izin","Pimpinan Sistem","Login sebagai pimpinan, terdapat pengajuan izin yang sudah ""Diverifikasi"" oleh admin","TC-11-03","Reject pengajuan izin","1. Pilih pengajuan
+2. Klik ""Reject"" 
+3. Isi alasan
+4. Konfirmasi","Status berubah menjadi ""Ditolak"", alasan tersimpan","",""
+"UAT-11: Pimpinan – Approval Final Izin","Pimpinan Sistem","Login sebagai pimpinan, terdapat pengajuan izin yang sudah ""Diverifikasi"" oleh admin","TC-11-04","Pengajuan belum diverifikasi admin tidak muncul","1. Lihat daftar approval pimpinan","Hanya pengajuan berstatus ""Diverifikasi"" yang tampil (bukan yang masih ""Pending"")","",""
+"UAT-12: Pimpinan – Kelola Pengguna","Pimpinan Sistem","Login sebagai pimpinan","TC-12-01","Tampilkan daftar semua pengguna","1. Buka `/admin/users`","Daftar semua pengguna tampil dengan nama, role, divisi","",""
+"UAT-12: Pimpinan – Kelola Pengguna","Pimpinan Sistem","Login sebagai pimpinan","TC-12-02","Lihat detail pengguna","1. Klik salah satu pengguna","Informasi lengkap pengguna tampil","",""
+"UAT-12: Pimpinan – Kelola Pengguna","Pimpinan Sistem","Login sebagai pimpinan","TC-12-03","Ubah role pengguna","1. Pilih pengguna
+2. Klik ""Ubah Role"" 
+3. Pilih role baru
+4. Simpan","Role pengguna berhasil diperbarui, tampil role baru","",""
+"UAT-12: Pimpinan – Kelola Pengguna","Pimpinan Sistem","Login sebagai pimpinan","TC-12-04","Nonaktifkan/hapus akun pengguna","1. Pilih pengguna
+2. Klik opsi hapus atau nonaktifkan
+3. Konfirmasi","Pengguna tidak dapat login, data dihapus atau dinonaktifkan","",""
+"UAT-12: Pimpinan – Kelola Pengguna","Pimpinan Sistem","Login sebagai pimpinan","TC-12-05","Filter pengguna berdasarkan role","1. Gunakan filter role di halaman users","Daftar tersaring berdasarkan role yang dipilih","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-01","Tampilkan halaman analitik","1. Buka `/admin/analytics`","Halaman analitik tampil dengan grafik dan statistik","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-02","Ringkasan statistik tampil","1. Buka halaman analitik","Kartu statistik tampil: Total Peserta, Total Kehadiran, Total Izin, Total Sakit","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-03","Grafik tren kehadiran harian tampil","1. Lihat halaman analitik","Grafik garis/batang tren kehadiran per hari dalam bulan tertera","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-04","Grafik distribusi status absensi tampil","1. Lihat halaman analitik","Grafik pie/donut distribusi (Hadir, Izin, Sakit, Tanpa Keterangan) tampil","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-05","Grafik kehadiran per divisi tampil","1. Lihat halaman analitik","Grafik batang atau tabel kehadiran per divisi tampil","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-06","Filter analitik berdasarkan bulan","1. Pilih bulan berbeda di dropdown","Seluruh grafik dan statistik diperbarui sesuai bulan yang dipilih","",""
+"UAT-13: Pimpinan – Analitik Kehadiran","Administrator Sistem, Pimpinan Sistem","Login sebagai pimpinan/admin, terdapat data kehadiran","TC-13-07","Filter analitik berdasarkan tahun","1. Pilih tahun berbeda di dropdown","Seluruh grafik dan statistik diperbarui sesuai tahun","",""
