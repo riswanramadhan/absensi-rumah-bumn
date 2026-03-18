@@ -124,6 +124,7 @@ export default function DashboardPage() {
         .from('leave_requests')
         .select('user_id, type')
         .eq('status', 'approved')
+        .eq('affects_attendance', true)
         .lte('start_date', today)
         .gte('end_date', today);
 
@@ -190,11 +191,16 @@ export default function DashboardPage() {
 
   if (authLoading || loading) return <DashboardLoading />;
 
+  const todayStatus = todayAttendance?.status;
+  const isLeaveLocked = todayStatus === 'izin' || todayStatus === 'sakit';
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;
 
   const getStatusBadge = () => {
     if (isPimpinan) return <Badge variant="secondary">Pimpinan Sistem</Badge>;
+    if (isLeaveLocked) {
+      return <Badge variant="secondary" className="uppercase">Status Hari Ini: {todayStatus}</Badge>;
+    }
     if (hasCheckedOut) return <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Absensi Hari Ini Selesai</Badge>;
     if (hasCheckedIn) return <Badge variant="warning" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Sudah Check-in</Badge>;
     return <Badge variant="destructive">Belum Absensi</Badge>;
@@ -394,8 +400,14 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {isLeaveLocked && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              Hari ini Anda tercatat <strong>{todayStatus}</strong>. Check-in dan check-out dinonaktifkan.
+            </div>
+          )}
+
           {/* Motivational Message */}
-          {(hasCheckedIn || hasCheckedOut) && (
+          {(hasCheckedIn || hasCheckedOut) && !isLeaveLocked && (
             <div className={`mt-3 rounded-lg p-3 flex items-start gap-2 ${hasCheckedOut ? 'bg-green-50' : 'bg-amber-50'}`}>
               <Sparkles className={`h-5 w-5 mt-0.5 ${hasCheckedOut ? 'text-green-500' : 'text-amber-500'}`} />
               <p className={`text-sm ${hasCheckedOut ? 'text-green-700' : 'text-amber-700'}`}>
@@ -406,7 +418,14 @@ export default function DashboardPage() {
 
           {/* CTA Button */}
           <div className="mt-4">
-            {!hasCheckedIn ? (
+            {isLeaveLocked ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-center">
+                <FileText className="mx-auto h-8 w-8 text-amber-600" />
+                <p className="mt-2 font-medium text-amber-800">
+                  Absensi tidak tersedia karena status hari ini adalah {todayStatus}.
+                </p>
+              </div>
+            ) : !hasCheckedIn ? (
               <Button
                 size="lg"
                 className="w-full text-lg py-6 min-h-[56px] active:scale-[0.98] transition-transform"

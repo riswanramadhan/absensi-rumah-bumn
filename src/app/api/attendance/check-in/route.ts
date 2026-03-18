@@ -2,18 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { calculateDistance } from '@/utils/gps-validator';
 import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
+import { getTodayDateString } from '@/utils/date-formatter';
 
 const OFFICE_LATITUDE = OFFICE_CONFIG.latitude;
 const OFFICE_LONGITUDE = OFFICE_CONFIG.longitude;
 const OFFICE_RADIUS = OFFICE_CONFIG.radius;
-
-// Get today's date in WITA (UTC+8) timezone
-function getTodayWITA(): string {
-  const now = new Date();
-  // WITA is UTC+8
-  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
-  return wita.toISOString().split('T')[0];
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,14 +49,42 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check if already checked in today (use WITA timezone)
-    const today = getTodayWITA();
+    // Check approved leaves that affect attendance on the same day.
+    const today = getTodayDateString();
+    const { data: blockingLeaves } = await supabase
+      .from('leave_requests')
+      .select('type, request_mode, start_time, end_time')
+      .eq('user_id', user.id)
+      .eq('status', 'approved')
+      .eq('affects_attendance', true)
+      .lte('start_date', today)
+      .gte('end_date', today)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    const blockingLeave = blockingLeaves?.[0];
+    if (blockingLeave) {
+      const leaveTimeLabel =
+        blockingLeave.request_mode === 'partial_day'
+          ? ` pada ${(blockingLeave.start_time || '').slice(0, 5)}-${(blockingLeave.end_time || '').slice(0, 5)}`
+          : '';
+
+      return NextResponse.json({
+        error: `Absensi masuk tidak tersedia karena Anda memiliki izin ${blockingLeave.type}${leaveTimeLabel} yang disetujui untuk hari ini.`,
+      }, { status: 400 });
+    }
+
+    // Check if already checked in today.
     const { data: existingAttendance } = await supabase
       .from('attendances')
-      .select('id,check_in_time')
+      .select('id,check_in_time,status')
       .eq('user_id', user.id)
       .eq('date', today)
       .single();
+
+    if (existingAttendance?.status && ['izin', 'sakit', 'tanpa_keterangan'].includes(existingAttendance.status)) {
+      return NextResponse.json({ error: `Status absensi hari ini adalah ${existingAttendance.status}. Check-in tidak dapat dilakukan.` }, { status: 400 });
+    }
 
     if (existingAttendance?.check_in_time) {
       return NextResponse.json({ error: 'Anda sudah melakukan absensi masuk hari ini.' }, { status: 400 });
@@ -97,6 +118,9 @@ export async function POST(request: NextRequest) {
           check_in_latitude: latitude,
           check_in_longitude: longitude,
           check_in_photo: publicUrl,
+          status: 'hadir',
+          auto_marked: false,
+          marked_at: null,
         })
         .eq('id', existingAttendance.id);
 

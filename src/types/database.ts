@@ -3,6 +3,7 @@ export type Gender = 'Laki-laki' | 'Perempuan';
 export type AttendanceStatus = 'hadir' | 'izin' | 'sakit' | 'tanpa_keterangan';
 export type LeaveType = 'izin' | 'sakit';
 export type LeaveStatus = 'pending_verifikasi' | 'hold' | 'verified' | 'approved' | 'rejected';
+export type LeaveRequestMode = 'date_range' | 'partial_day';
 
 export type NotificationType = 'leave_submitted' | 'leave_approved' | 'leave_rejected' | 'leave_hold' | 'leave_verified';
 
@@ -62,8 +63,17 @@ export interface LeaveRequest {
   id: string;
   user_id: string;
   type: LeaveType;
+  request_mode: LeaveRequestMode;
   start_date: string;
   end_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  duration_minutes: number | null;
+  affects_attendance: boolean;
+  proof_latitude: number | null;
+  proof_longitude: number | null;
+  proof_accuracy: number | null;
+  proof_captured_at: string | null;
   reason: string;
   attachment_url: string | null;
   status: LeaveStatus;

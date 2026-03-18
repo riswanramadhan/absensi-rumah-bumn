@@ -15,6 +15,8 @@ export default function AbsensiPage() {
   const { profile, loading: authLoading } = useAuth();
   const { todayAttendance, loading } = useAttendance(profile?.id);
 
+  const attendanceStatus = todayAttendance?.status;
+  const isLeaveLocked = attendanceStatus === 'izin' || attendanceStatus === 'sakit';
   const hasCheckedIn = !!todayAttendance?.check_in_time;
   const hasCheckedOut = !!todayAttendance?.check_out_time;
   const isComplete = hasCheckedIn && hasCheckedOut;
@@ -52,13 +54,22 @@ export default function AbsensiPage() {
           <h1 className="text-xl font-bold sm:text-2xl">Absensi</h1>
           <p className="text-sm text-muted-foreground sm:text-base">Pilih jenis absensi yang ingin dilakukan</p>
         </div>
-        {isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
-        {hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
-        {!hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
+        {isLeaveLocked && <Badge variant="secondary">Status hari ini: {attendanceStatus}</Badge>}
+        {!isLeaveLocked && isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
+        {!isLeaveLocked && hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
+        {!isLeaveLocked && !hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
       </div>
 
       {/* Status info bar */}
-      {hasCheckedIn && (
+      {isLeaveLocked && (
+        <Card className="border-l-4 border-l-amber-500 bg-amber-50">
+          <CardContent className="py-3 text-sm text-amber-800">
+            Hari ini Anda tercatat <strong>{attendanceStatus}</strong>. Absensi masuk dan keluar tidak tersedia.
+          </CardContent>
+        </Card>
+      )}
+
+      {hasCheckedIn && !isLeaveLocked && (
         <Card className="border-l-4 border-l-green-500">
           <CardContent className="flex items-center gap-4 py-3">
             <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
@@ -79,7 +90,7 @@ export default function AbsensiPage() {
       )}
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <Card className={`transition-all ${hasCheckedIn ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-primary'}`}>
+        <Card className={`transition-all ${hasCheckedIn || isLeaveLocked ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-primary'}`}>
           <CardHeader>
             <div className={`mx-auto rounded-full p-4 ${hasCheckedIn ? 'bg-green-100' : 'bg-green-50'}`}>
               {hasCheckedIn ? (
@@ -94,19 +105,25 @@ export default function AbsensiPage() {
             <p className="text-sm text-muted-foreground mb-4">
               {hasCheckedIn
                 ? `Sudah check-in pukul ${formatTimeShort(todayAttendance?.check_in_time)}`
+                : isLeaveLocked
+                  ? `Hari ini tercatat ${attendanceStatus}. Check-in dinonaktifkan.`
                 : 'Lakukan absensi masuk dengan verifikasi lokasi dan foto'}
             </p>
             <Button
               className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
-              disabled={hasCheckedIn}
+              disabled={hasCheckedIn || isLeaveLocked}
               onClick={() => router.push('/absensi/check-in')}
             >
-              {hasCheckedIn ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-in</> : 'Mulai Check-in'}
+              {hasCheckedIn
+                ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-in</>
+                : isLeaveLocked
+                  ? 'Tidak Tersedia'
+                  : 'Mulai Check-in'}
             </Button>
           </CardContent>
         </Card>
 
-        <Card className={`transition-all ${!hasCheckedIn || hasCheckedOut ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-secondary'}`}>
+        <Card className={`transition-all ${!hasCheckedIn || hasCheckedOut || isLeaveLocked ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-secondary'}`}>
           <CardHeader>
             <div className={`mx-auto rounded-full p-4 ${hasCheckedOut ? 'bg-green-100' : 'bg-blue-50'}`}>
               {hasCheckedOut ? (
@@ -121,6 +138,8 @@ export default function AbsensiPage() {
             <p className="text-sm text-muted-foreground mb-4">
               {hasCheckedOut
                 ? `Sudah check-out pukul ${formatTimeShort(todayAttendance?.check_out_time)}`
+                : isLeaveLocked
+                  ? `Hari ini tercatat ${attendanceStatus}. Check-out dinonaktifkan.`
                 : !hasCheckedIn
                   ? 'Check-in terlebih dahulu sebelum check-out'
                   : 'Lakukan absensi keluar dengan verifikasi lokasi dan foto'}
@@ -128,10 +147,16 @@ export default function AbsensiPage() {
             <Button
               variant="secondary"
               className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
-              disabled={!hasCheckedIn || hasCheckedOut}
+              disabled={!hasCheckedIn || hasCheckedOut || isLeaveLocked}
               onClick={() => router.push('/absensi/check-out')}
             >
-              {hasCheckedOut ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-out</> : !hasCheckedIn ? 'Check-in Dulu' : 'Mulai Check-out'}
+              {hasCheckedOut
+                ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-out</>
+                : isLeaveLocked
+                  ? 'Tidak Tersedia'
+                  : !hasCheckedIn
+                    ? 'Check-in Dulu'
+                    : 'Mulai Check-out'}
             </Button>
           </CardContent>
         </Card>

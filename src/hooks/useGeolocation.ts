@@ -29,7 +29,7 @@ export function useGeolocation() {
   const checkLocation = useCallback(async () => {
     setState(prev => ({ ...prev, loading: true, error: null }));
     try {
-      const position = await getCurrentPosition();
+      const position = await getCurrentPosition({ purpose: 'attendance' });
       const result = isWithinRadius(
         position.latitude,
         position.longitude,

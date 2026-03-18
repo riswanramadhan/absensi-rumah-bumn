@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
       .from('leave_requests')
       .select('user_id')
       .eq('status', 'approved')
+      .eq('affects_attendance', true)
       .lte('start_date', today)
       .gte('end_date', today);
 

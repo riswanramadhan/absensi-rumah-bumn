@@ -15,6 +15,9 @@ interface LocationCheckerProps {
 
 export function LocationChecker({ onLocationValid, onError }: LocationCheckerProps) {
   const { position, isValid, distance, error, loading, checkLocation } = useGeolocation();
+  const isIOSSafari =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
   const handleCheck = async () => {
     try {
@@ -77,7 +80,12 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
 
           {error && (
             <div className="w-full rounded-lg bg-red-50 p-3 text-sm text-red-600">
-              {error}
+              <p>{error}</p>
+              {isIOSSafari && (
+                <p className="mt-2 text-xs text-red-700">
+                  Tips iOS Safari: pastikan Location Services aktif, Safari diizinkan akses lokasi (While Using App), dan nyalakan Precise Location.
+                </p>
+              )}
             </div>
           )}
 

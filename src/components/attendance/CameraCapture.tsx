@@ -2,7 +2,10 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Camera, RotateCcw, Check } from 'lucide-react';
+import { Camera, Check, FlipHorizontal2, Loader2, RotateCcw } from 'lucide-react';
+
+type CameraFacingMode = 'user' | 'environment';
+type CaptureType = 'check-in' | 'check-out' | 'leave-proof';
 
 interface CameraCaptureProps {
   onCapture: (imageBlob: Blob) => void;
@@ -11,7 +14,7 @@ interface CameraCaptureProps {
   userPosition?: string;
   latitude?: number;
   longitude?: number;
-  attendanceType?: 'check-in' | 'check-out';
+  attendanceType?: CaptureType;
 }
 
 function formatDate(date: Date): string {
@@ -24,30 +27,46 @@ function formatDate(date: Date): string {
 }
 
 function formatTime(date: Date): string {
-  return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + ' WITA';
+  return date.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }) + ' WITA';
+}
+
+function getCaptureMeta(captureType: CaptureType): { label: string; bannerColor: string } {
+  if (captureType === 'check-out') {
+    return { label: 'ABSENSI KELUAR', bannerColor: 'rgba(220, 38, 38, 0.85)' };
+  }
+
+  if (captureType === 'leave-proof') {
+    return { label: 'BUKTI IZIN', bannerColor: 'rgba(37, 99, 235, 0.85)' };
+  }
+
+  return { label: 'ABSENSI MASUK', bannerColor: 'rgba(22, 163, 74, 0.85)' };
 }
 
 function drawWatermark(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  info: { userName: string; userPosition: string; latitude: number; longitude: number; attendanceType: string },
+  info: { userName: string; userPosition: string; latitude: number; longitude: number; captureType: CaptureType },
 ) {
   const now = new Date();
   const dateStr = formatDate(now);
   const timeStr = formatTime(now);
   const locationStr = `${info.latitude.toFixed(6)}, ${info.longitude.toFixed(6)}`;
-  const statusLabel = info.attendanceType === 'check-out' ? 'ABSENSI KELUAR' : 'ABSENSI MASUK';
+  const captureMeta = getCaptureMeta(info.captureType);
 
   // ---- TOP STATUS BANNER (positioned at top to avoid face overlap) ----
   const bannerScale = Math.max(width / 960, 0.7);
   const bannerFontSize = Math.round(28 * bannerScale);
   const bannerPaddingX = Math.round(24 * bannerScale);
   const bannerPaddingY = Math.round(14 * bannerScale);
-  const bannerColor = info.attendanceType === 'check-out' ? 'rgba(220, 38, 38, 0.85)' : 'rgba(22, 163, 74, 0.85)';
 
   ctx.font = `bold ${bannerFontSize}px Arial, sans-serif`;
-  const bannerTextWidth = ctx.measureText(statusLabel).width;
+  const bannerTextWidth = ctx.measureText(captureMeta.label).width;
   const bannerBoxWidth = bannerTextWidth + bannerPaddingX * 2;
   const bannerBoxHeight = bannerFontSize + bannerPaddingY * 2;
   const bannerX = (width - bannerBoxWidth) / 2;
@@ -55,7 +74,7 @@ function drawWatermark(
 
   // Draw banner background
   const bannerRadius = Math.round(12 * bannerScale);
-  ctx.fillStyle = bannerColor;
+  ctx.fillStyle = captureMeta.bannerColor;
   ctx.beginPath();
   ctx.moveTo(bannerX + bannerRadius, bannerY);
   ctx.lineTo(bannerX + bannerBoxWidth - bannerRadius, bannerY);
@@ -73,7 +92,7 @@ function drawWatermark(
   ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillText(statusLabel, width / 2, bannerY + bannerBoxHeight / 2);
+  ctx.fillText(captureMeta.label, width / 2, bannerY + bannerBoxHeight / 2);
   ctx.textAlign = 'left';
 
   // ---- BOTTOM INFO PANEL (positioned at bottom-left to avoid face overlap) ----
@@ -165,6 +184,25 @@ export function CameraCapture({
   const [error, setError] = useState<string | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
+  const [switchingCamera, setSwitchingCamera] = useState(false);
+
+  const captureMeta = getCaptureMeta(attendanceType);
+  const previewActionLabel = attendanceType === 'leave-proof' ? 'foto bukti izin' : 'foto selfie';
+
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => {
+        track.stop();
+        track.enabled = false;
+      });
+      streamRef.current = null;
+    }
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
 
   // Live clock update every second for watermark overlay
   useEffect(() => {
@@ -185,54 +223,82 @@ export function CameraCapture({
     }
   }, [cameraStarted, capturedImage]);
 
-  // Cleanup stream on unmount — fully release camera hardware
+  // Cleanup stream on unmount - fully release camera hardware
   useEffect(() => {
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => {
-          track.stop();
-          track.enabled = false;
-        });
-        streamRef.current = null;
-      }
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
-      }
+      stopCameraStream();
     };
-  }, []);
+  }, [stopCameraStream]);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (preferredFacingMode: CameraFacingMode = facingMode) => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Browser ini tidak mendukung akses kamera. Coba gunakan browser lain yang lebih baru.');
+      return;
+    }
+
+    setSwitchingCamera(true);
+
     try {
       setError(null);
-      // Try different constraints for better compatibility
-      let mediaStream: MediaStream;
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
+      stopCameraStream();
+
+      let mediaStream: MediaStream | null = null;
+      let lastError: unknown;
+
+      const attempts: MediaStreamConstraints[] = [
+        {
           video: {
-            facingMode: 'user',
+            facingMode: { ideal: preferredFacingMode },
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
           audio: false,
-        });
-      } catch {
-        // Fallback to basic video constraint
-        mediaStream = await navigator.mediaDevices.getUserMedia({
+        },
+        {
+          video: {
+            facingMode: preferredFacingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        },
+        {
           video: true,
           audio: false,
-        });
+        },
+      ];
+
+      for (const constraints of attempts) {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          break;
+        } catch (err) {
+          lastError = err;
+        }
       }
+
+      if (!mediaStream) {
+        throw lastError || new Error('Kamera tidak dapat dibuka.');
+      }
+
       streamRef.current = mediaStream;
+      setFacingMode(preferredFacingMode);
       setCameraStarted(true);
-      // srcObject will be assigned by the useEffect above after re-render
     } catch (err) {
       console.error('Camera error:', err);
       setError(
         'Gagal mengakses kamera. Pastikan Anda mengizinkan akses kamera di pengaturan browser. ' +
         'Coba refresh halaman dan klik "Allow" saat diminta izin kamera.'
       );
+    } finally {
+      setSwitchingCamera(false);
     }
-  }, []);
+  }, [facingMode, stopCameraStream]);
+
+  const toggleCamera = useCallback(async () => {
+    const nextMode: CameraFacingMode = facingMode === 'user' ? 'environment' : 'user';
+    await startCamera(nextMode);
+  }, [facingMode, startCamera]);
 
   const takePhoto = useCallback(() => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -249,11 +315,14 @@ export function CameraCapture({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Flip horizontally for selfie camera
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
+    if (facingMode === 'user') {
+      // Flip horizontally for front camera preview consistency
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+
     ctx.drawImage(video, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transform
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     // Draw watermark onto the canvas
     drawWatermark(ctx, canvas.width, canvas.height, {
@@ -261,38 +330,29 @@ export function CameraCapture({
       userPosition,
       latitude,
       longitude,
-      attendanceType,
+      captureType: attendanceType,
     });
 
     canvas.toBlob(
       (blob) => {
-        if (blob) {
-          setCapturedImage(canvas.toDataURL('image/jpeg', 0.9));
-          setCapturedBlob(blob);
-          // Stop camera stream and release hardware
-          if (streamRef.current) {
-            streamRef.current.getTracks().forEach(track => {
-              track.stop();
-              track.enabled = false;
-            });
-            streamRef.current = null;
-          }
-          // Detach video element
-          if (videoRef.current) {
-            videoRef.current.srcObject = null;
-          }
+        if (!blob) {
+          return;
         }
+
+        setCapturedImage(canvas.toDataURL('image/jpeg', 0.9));
+        setCapturedBlob(blob);
+        stopCameraStream();
       },
       'image/jpeg',
-      0.9
+      0.9,
     );
-  }, [userName, userPosition, latitude, longitude, attendanceType]);
+  }, [attendanceType, facingMode, latitude, longitude, stopCameraStream, userName, userPosition]);
 
   const retake = useCallback(async () => {
     setCapturedImage(null);
     setCapturedBlob(null);
-    await startCamera();
-  }, [startCamera]);
+    await startCamera(facingMode);
+  }, [facingMode, startCamera]);
 
   const confirmPhoto = useCallback(() => {
     if (capturedBlob) {
@@ -301,23 +361,14 @@ export function CameraCapture({
   }, [capturedBlob, onCapture]);
 
   const handleCancel = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => {
-        track.stop();
-        track.enabled = false;
-      });
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
+    stopCameraStream();
     onCancel();
-  }, [onCancel]);
+  }, [onCancel, stopCameraStream]);
 
   return (
     <div className="flex flex-col items-center gap-4">
       {error && (
-        <div className="w-full rounded-lg bg-red-50 p-4 text-red-600 text-sm">
+        <div className="w-full rounded-lg bg-red-50 p-4 text-sm text-red-600">
           {error}
         </div>
       )}
@@ -326,12 +377,19 @@ export function CameraCapture({
         <div className="flex flex-col items-center gap-4 py-8">
           <Camera className="h-16 w-16 text-muted-foreground" />
           <p className="text-center text-sm text-muted-foreground">
-            Klik tombol di bawah untuk membuka kamera dan mengambil foto selfie
+            Klik tombol di bawah untuk membuka kamera dan mengambil {previewActionLabel}
           </p>
-          <div className="flex gap-3">
-            <Button onClick={startCamera}>
-              <Camera className="mr-2 h-4 w-4" />
+          <p className="text-xs text-muted-foreground">
+            Kamera aktif: {facingMode === 'user' ? 'Depan' : 'Belakang'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button onClick={() => startCamera(facingMode)} disabled={switchingCamera}>
+              {switchingCamera ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
               Buka Kamera
+            </Button>
+            <Button variant="outline" onClick={() => setFacingMode((prev) => (prev === 'user' ? 'environment' : 'user'))}>
+              <FlipHorizontal2 className="mr-2 h-4 w-4" />
+              Pilih {facingMode === 'user' ? 'Kamera Belakang' : 'Kamera Depan'}
             </Button>
             <Button variant="outline" onClick={handleCancel}>
               Batal
@@ -348,19 +406,32 @@ export function CameraCapture({
               autoPlay
               playsInline
               muted
-              className="w-full block"
-              style={{ transform: 'scaleX(-1)' }}
+              className="block w-full"
+              style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
             />
-            {/* Status banner overlay */}
-            <div className={`absolute top-3 left-1/2 -translate-x-1/2 rounded-lg px-5 py-2 text-white text-sm font-bold pointer-events-none select-none ${attendanceType === 'check-out' ? 'bg-red-600/85' : 'bg-green-600/85'}`}>
-              {attendanceType === 'check-out' ? 'ABSENSI KELUAR' : 'ABSENSI MASUK'}
+            <div
+              className="absolute top-3 left-1/2 -translate-x-1/2 rounded-lg px-5 py-2 text-sm font-bold text-white pointer-events-none select-none"
+              style={{ backgroundColor: captureMeta.bannerColor }}
+            >
+              {captureMeta.label}
             </div>
-            {/* Live watermark overlay (visible on camera preview) */}
-            <div className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-4 py-3 text-white text-[13px] leading-relaxed max-w-[75%] pointer-events-none select-none">
-              <p className="font-bold text-sm">{formatDate(currentTime)}</p>
-              <p className="text-yellow-300 font-bold">[Waktu] {formatTime(currentTime)}</p>
+            <div className="absolute right-2 top-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="bg-black/60 text-white hover:bg-black/70"
+                onClick={toggleCamera}
+                disabled={switchingCamera}
+              >
+                {switchingCamera ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FlipHorizontal2 className="mr-2 h-4 w-4" />}
+                {facingMode === 'user' ? 'Belakang' : 'Depan'}
+              </Button>
+            </div>
+            <div className="absolute bottom-2 left-2 max-w-[75%] rounded-lg bg-black/70 px-4 py-3 text-[13px] leading-relaxed text-white pointer-events-none select-none">
+              <p className="text-sm font-bold">{formatDate(currentTime)}</p>
+              <p className="font-bold text-yellow-300">[Waktu] {formatTime(currentTime)}</p>
               <p className="text-gray-300">[Lokasi] {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
-              <p className="text-white font-bold">[Nama] {userName || '-'}</p>
+              <p className="font-bold text-white">[Nama] {userName || '-'}</p>
               <p className="text-gray-300">- {userPosition || '-'}</p>
               <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
             </div>
@@ -369,7 +440,7 @@ export function CameraCapture({
             <Button
               size="lg"
               onClick={takePhoto}
-              className="rounded-full h-14 w-14"
+              className="h-14 w-14 rounded-full"
             >
               <Camera className="h-6 w-6" />
             </Button>

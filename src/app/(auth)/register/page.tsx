@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Eye, EyeOff, Instagram } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Instagram, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
 
@@ -30,6 +30,16 @@ const DIVISIONS = [
 ];
 
 const POSITIONS = ['Leader', 'Anggota'];
+
+type UsernameCheckStatus = 'idle' | 'checking' | 'available' | 'unavailable' | 'invalid' | 'error';
+
+function validateUsernameFormat(username: string): string | null {
+  if (!username) return 'Username wajib diisi';
+  if (username.length < 3) return 'Username minimal 3 karakter';
+  if (username.length > 20) return 'Username maksimal 20 karakter';
+  if (!/^[a-z0-9_]+$/.test(username)) return 'Username hanya boleh huruf kecil, angka, dan underscore';
+  return null;
+}
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -51,9 +61,16 @@ export default function RegisterPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<UsernameCheckStatus>('idle');
+  const [usernameMessage, setUsernameMessage] = useState('Masukkan username untuk pengecekan otomatis');
+  const usernameRequestIdRef = useRef(0);
   const router = useRouter();
   const { toast } = useToast();
   const supabase = createClient();
+
+  const normalizedUsername = formData.username.trim().toLowerCase();
+  const isUsernameAvailable = usernameStatus === 'available';
+  const lockFieldsAfterUsername = loading || !isUsernameAvailable;
 
   const updateForm = (field: string, value: string) => {
     // Auto-capitalize name-like fields
@@ -66,10 +83,72 @@ export default function RegisterPage() {
     setFormData(prev => ({ ...prev, [field]: processedValue }));
   };
 
+  useEffect(() => {
+    if (!normalizedUsername) {
+      setUsernameStatus('idle');
+      setUsernameMessage('Masukkan username untuk pengecekan otomatis');
+      return;
+    }
+
+    const formatError = validateUsernameFormat(normalizedUsername);
+    if (formatError) {
+      setUsernameStatus('invalid');
+      setUsernameMessage(formatError);
+      return;
+    }
+
+    const requestId = ++usernameRequestIdRef.current;
+    setUsernameStatus('checking');
+    setUsernameMessage('Memeriksa ketersediaan username...');
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch('/api/auth/check-username', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: normalizedUsername }),
+        });
+
+        const result = await response.json();
+
+        if (requestId !== usernameRequestIdRef.current) {
+          return;
+        }
+
+        if (!response.ok) {
+          setUsernameStatus('error');
+          setUsernameMessage(result.error || 'Gagal mengecek username. Coba lagi.');
+          return;
+        }
+
+        if (result.available) {
+          setUsernameStatus('available');
+          setUsernameMessage('Username tersedia, lanjut isi data lainnya.');
+        } else {
+          setUsernameStatus(result.code === 'invalid' ? 'invalid' : 'unavailable');
+          setUsernameMessage(result.reason || 'Username sudah terdaftar. Gunakan username lain.');
+        }
+      } catch {
+        if (requestId !== usernameRequestIdRef.current) {
+          return;
+        }
+
+        setUsernameStatus('error');
+        setUsernameMessage('Gagal mengecek username. Periksa koneksi internet Anda.');
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [normalizedUsername]);
+
   const validateForm = (): string | null => {
     if (!formData.full_name.trim()) return 'Nama Lengkap wajib diisi';
-    if (!formData.username.trim()) return 'Username wajib diisi';
-    if (formData.username.length < 3) return 'Username minimal 3 karakter';
+    const usernameFormatError = validateUsernameFormat(normalizedUsername);
+    if (usernameFormatError) return usernameFormatError;
+    if (usernameStatus === 'checking') return 'Pengecekan username masih berjalan, tunggu sebentar';
+    if (!isUsernameAvailable) return usernameMessage || 'Username belum tersedia';
     if (formData.password.length < 8) return 'Password minimal 8 karakter';
     if (formData.password !== formData.confirmPassword) return 'Password tidak cocok';
     if (!formData.university.trim()) return 'Asal Universitas wajib diisi';
@@ -87,6 +166,12 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (usernameStatus === 'checking') {
+      toast({ title: 'Tunggu sebentar', description: 'Pengecekan username masih berjalan', variant: 'destructive' });
+      return;
+    }
+
     const validationError = validateForm();
     if (validationError) {
       toast({ title: 'Validasi Gagal', description: validationError, variant: 'destructive' });
@@ -95,7 +180,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const email = buildAuthEmail(formData.username);
+      const email = buildAuthEmail(normalizedUsername);
 
       // 1. Sign up with Supabase Auth - with auto-confirm
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -104,7 +189,7 @@ export default function RegisterPage() {
         options: {
           emailRedirectTo: `${window.location.origin}/dashboard`,
           data: {
-            username: formData.username,
+            username: normalizedUsername,
           },
         },
       });
@@ -127,7 +212,7 @@ export default function RegisterPage() {
       const { error: profileError } = await supabase.from('profiles').insert({
         id: authData.user.id,
         full_name: formData.full_name.trim(),
-        username: formData.username.trim(),
+        username: normalizedUsername,
         university: formData.university.trim(),
         semester: parseInt(formData.semester),
         major: formData.major.trim(),
@@ -209,11 +294,41 @@ export default function RegisterPage() {
                   onChange={(e) => updateForm('username', e.target.value.toLowerCase().replace(/\s/g, ''))}
                   required
                 />
+                <div className="flex items-center gap-1 text-xs">
+                  {usernameStatus === 'checking' && (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-600" />
+                      <span className="text-amber-700">{usernameMessage}</span>
+                    </>
+                  )}
+                  {usernameStatus === 'available' && (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                      <span className="text-green-700">{usernameMessage}</span>
+                    </>
+                  )}
+                  {(usernameStatus === 'unavailable' || usernameStatus === 'invalid' || usernameStatus === 'error') && (
+                    <>
+                      <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                      <span className="text-red-700">{usernameMessage}</span>
+                    </>
+                  )}
+                  {usernameStatus === 'idle' && (
+                    <span className="text-muted-foreground">{usernameMessage}</span>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Password */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <fieldset disabled={lockFieldsAfterUsername} className="space-y-4">
+              {!isUsernameAvailable && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
+                  Field di bawah ini akan aktif otomatis setelah username tersedia.
+                </div>
+              )}
+
+              {/* Password */}
+              <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="password">Password * (min 8 karakter)</Label>
                 <div className="relative">
@@ -248,10 +363,10 @@ export default function RegisterPage() {
                   required
                 />
               </div>
-            </div>
+              </div>
 
-            {/* Universitas & Jurusan */}
-            <div className="grid gap-4 sm:grid-cols-3">
+              {/* Universitas & Jurusan */}
+              <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="university">Asal Universitas *</Label>
                 <Input
@@ -285,10 +400,10 @@ export default function RegisterPage() {
                   required
                 />
               </div>
-            </div>
+              </div>
 
-            {/* TTL & Gender */}
-            <div className="grid gap-4 sm:grid-cols-3">
+              {/* TTL & Gender */}
+              <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="birth_place">Tempat Lahir *</Label>
                 <Input
@@ -311,7 +426,7 @@ export default function RegisterPage() {
               </div>
               <div className="space-y-2">
                 <Label>Jenis Kelamin *</Label>
-                <Select value={formData.gender} onValueChange={(v) => updateForm('gender', v)}>
+                <Select value={formData.gender} onValueChange={(v) => updateForm('gender', v)} disabled={lockFieldsAfterUsername}>
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih" />
                   </SelectTrigger>
@@ -321,10 +436,10 @@ export default function RegisterPage() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+              </div>
 
-            {/* Phone & Instagram */}
-            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Phone & Instagram */}
+              <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="phone">No WhatsApp *</Label>
                 <Input
@@ -350,10 +465,10 @@ export default function RegisterPage() {
                   className="min-h-[44px]"
                 />
               </div>
-            </div>
+              </div>
 
-            {/* Address */}
-            <div className="space-y-2">
+              {/* Address */}
+              <div className="space-y-2">
               <Label htmlFor="address">Alamat Lengkap *</Label>
               <Textarea
                 id="address"
@@ -363,13 +478,13 @@ export default function RegisterPage() {
                 required
                 rows={3}
               />
-            </div>
+              </div>
 
-            {/* Division & Position */}
-            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Division & Position */}
+              <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Divisi *</Label>
-                <Select value={formData.division} onValueChange={(v) => updateForm('division', v)}>
+                <Select value={formData.division} onValueChange={(v) => updateForm('division', v)} disabled={lockFieldsAfterUsername}>
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih divisi" />
                   </SelectTrigger>
@@ -382,7 +497,7 @@ export default function RegisterPage() {
               </div>
               <div className="space-y-2">
                 <Label>Jabatan *</Label>
-                <Select value={formData.position} onValueChange={(v) => updateForm('position', v)}>
+                <Select value={formData.position} onValueChange={(v) => updateForm('position', v)} disabled={lockFieldsAfterUsername}>
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih jabatan" />
                   </SelectTrigger>
@@ -393,11 +508,16 @@ export default function RegisterPage() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+              </div>
+            </fieldset>
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full min-h-[48px] text-base" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full min-h-[48px] text-base"
+              disabled={loading || usernameStatus === 'checking' || !isUsernameAvailable}
+            >
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

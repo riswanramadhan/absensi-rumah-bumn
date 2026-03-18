@@ -10,15 +10,21 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { formatDateTable } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
-import { FileText, Plus, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircle, CheckCircle2, XCircle, ClipboardList, Pencil, Loader2, RefreshCw, Download, ImageIcon, FileIcon } from 'lucide-react';
+import { FileText, Plus, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircle, CheckCircle2, XCircle, ClipboardList, Pencil, Loader2, RefreshCw, Download, FileIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
 import { ApprovalPopup } from '@/components/shared/ApprovalPopup';
 import type { LeaveRequest } from '@/types/database';
+import {
+  calculateDurationMinutes,
+  formatDurationMinutes,
+  formatTimeHHMM,
+  getTemporaryLeaveValidationError,
+} from '@/utils/leave-utils';
 
 export default function IzinPage() {
   const { profile } = useAuth();
@@ -27,6 +33,8 @@ export default function IzinPage() {
   const [editingReq, setEditingReq] = useState<LeaveRequest | null>(null);
   const [editStartDate, setEditStartDate] = useState('');
   const [editEndDate, setEditEndDate] = useState('');
+  const [editStartTime, setEditStartTime] = useState('');
+  const [editEndTime, setEditEndTime] = useState('');
   const [editReason, setEditReason] = useState('');
   const [editFile, setEditFile] = useState<File | null>(null);
   const [submittingEdit, setSubmittingEdit] = useState(false);
@@ -94,17 +102,52 @@ export default function IzinPage() {
     setEditingReq(req);
     setEditStartDate(req.start_date);
     setEditEndDate(req.end_date);
+    setEditStartTime(req.start_time ? req.start_time.slice(0, 5) : '');
+    setEditEndTime(req.end_time ? req.end_time.slice(0, 5) : '');
     setEditReason(req.reason);
     setEditFile(null);
   };
 
   const handleEditSubmit = async () => {
     if (!editingReq) return;
+
+    if (editingReq.request_mode === 'partial_day') {
+      if (!editStartTime || !editEndTime) {
+        toast({
+          title: 'Gagal',
+          description: 'Jam mulai dan jam selesai wajib diisi untuk izin sementara.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const timeError = getTemporaryLeaveValidationError(editStartTime, editEndTime);
+      if (timeError) {
+        toast({
+          title: 'Gagal',
+          description: timeError,
+          variant: 'destructive',
+        });
+        return;
+      }
+    } else if (new Date(editEndDate) < new Date(editStartDate)) {
+      toast({
+        title: 'Gagal',
+        description: 'Tanggal selesai harus setelah tanggal mulai.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setSubmittingEdit(true);
     try {
       const formData = new FormData();
       formData.append('start_date', editStartDate);
-      formData.append('end_date', editEndDate);
+      formData.append('end_date', editingReq.request_mode === 'partial_day' ? editStartDate : editEndDate);
+      if (editingReq.request_mode === 'partial_day') {
+        formData.append('start_time', editStartTime);
+        formData.append('end_time', editEndTime);
+      }
       formData.append('reason', editReason);
       if (editFile) formData.append('attachment', editFile);
 
@@ -131,6 +174,26 @@ export default function IzinPage() {
     } finally {
       setSubmittingEdit(false);
     }
+  };
+
+  const getScheduleLabel = (req: LeaveRequest): string => {
+    if (req.request_mode === 'partial_day') {
+      return `${formatDateTable(req.start_date)} (${formatTimeHHMM(req.start_time)} - ${formatTimeHHMM(req.end_time)})`;
+    }
+
+    return `${formatDateTable(req.start_date)} - ${formatDateTable(req.end_date)}`;
+  };
+
+  const getRequestModeBadge = (req: LeaveRequest) => {
+    if (req.request_mode !== 'partial_day') {
+      return <Badge variant="outline">Izin Harian</Badge>;
+    }
+
+    if (req.affects_attendance) {
+      return <Badge variant="warning">Izin Sementara lebih dari 6 Jam</Badge>;
+    }
+
+    return <Badge variant="success">Izin Sementara maksimal 6 Jam</Badge>;
   };
 
   const statusBadge = (status: string) => {
@@ -246,8 +309,8 @@ export default function IzinPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tipe</TableHead>
-                      <TableHead>Tanggal Mulai</TableHead>
-                      <TableHead>Tanggal Selesai</TableHead>
+                      <TableHead>Jadwal</TableHead>
+                      <TableHead>Kategori</TableHead>
                       <TableHead>Alasan</TableHead>
                       <TableHead>Lampiran</TableHead>
                       <TableHead>Status & Detail</TableHead>
@@ -257,8 +320,17 @@ export default function IzinPage() {
                     {leaveRequests.map((req) => (
                       <TableRow key={req.id}>
                         <TableCell className="capitalize font-medium">{req.type}</TableCell>
-                        <TableCell>{formatDateTable(req.start_date)}</TableCell>
-                        <TableCell>{formatDateTable(req.end_date)}</TableCell>
+                        <TableCell>{getScheduleLabel(req)}</TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            {getRequestModeBadge(req)}
+                            {req.request_mode === 'partial_day' && req.duration_minutes && (
+                              <p className="text-xs text-muted-foreground">
+                                Durasi: {formatDurationMinutes(req.duration_minutes)}
+                              </p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="max-w-[300px]">
                           <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
                         </TableCell>
@@ -315,14 +387,21 @@ export default function IzinPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div>
-                        <span className="text-xs text-muted-foreground">Mulai:</span>
-                        <p className="font-medium">{formatDateTable(req.start_date)}</p>
+                        <span className="text-xs text-muted-foreground">Jadwal:</span>
+                        <p className="font-medium">{getScheduleLabel(req)}</p>
                       </div>
                       <div>
-                        <span className="text-xs text-muted-foreground">Selesai:</span>
-                        <p className="font-medium">{formatDateTable(req.end_date)}</p>
+                        <span className="text-xs text-muted-foreground">Kategori:</span>
+                        <div className="mt-1">
+                          {getRequestModeBadge(req)}
+                        </div>
                       </div>
                     </div>
+                    {req.request_mode === 'partial_day' && req.duration_minutes && (
+                      <p className="text-xs text-muted-foreground">
+                        Durasi: {formatDurationMinutes(req.duration_minutes)}
+                      </p>
+                    )}
                     <div>
                       <span className="text-xs text-muted-foreground">Alasan:</span>
                       <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
@@ -365,24 +444,71 @@ export default function IzinPage() {
                 <p className="mt-1">{editingReq.hold_note || '-'}</p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Tanggal Mulai</Label>
-                  <Input
-                    type="date"
-                    value={editStartDate}
-                    onChange={(e) => setEditStartDate(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Tanggal Selesai</Label>
-                  <Input
-                    type="date"
-                    value={editEndDate}
-                    onChange={(e) => setEditEndDate(e.target.value)}
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label>Kategori</Label>
+                <div>{getRequestModeBadge(editingReq)}</div>
               </div>
+
+              {editingReq.request_mode === 'partial_day' ? (
+                <>
+                  <div className="space-y-2">
+                    <Label>Tanggal Izin</Label>
+                    <Input
+                      type="date"
+                      value={editStartDate}
+                      onChange={(e) => setEditStartDate(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Jam Mulai</Label>
+                      <Input
+                        type="time"
+                        min="08:00"
+                        max="17:00"
+                        value={editStartTime}
+                        onChange={(e) => setEditStartTime(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Jam Selesai</Label>
+                      <Input
+                        type="time"
+                        min="08:00"
+                        max="17:00"
+                        value={editEndTime}
+                        onChange={(e) => setEditEndTime(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {calculateDurationMinutes(editStartTime, editEndTime) && (
+                    <p className="text-xs text-muted-foreground">
+                      Durasi: {formatDurationMinutes(calculateDurationMinutes(editStartTime, editEndTime) as number)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Tanggal Mulai</Label>
+                    <Input
+                      type="date"
+                      value={editStartDate}
+                      onChange={(e) => setEditStartDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Tanggal Selesai</Label>
+                    <Input
+                      type="date"
+                      value={editEndDate}
+                      onChange={(e) => setEditEndDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label>Alasan</Label>

@@ -17,6 +17,7 @@ import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
 import { CheckCircle, XCircle, Eye, Shield, Search, Loader2, ArrowRight, Clock as ClockIcon, PauseCircle, CheckCircle2, ClipboardList } from 'lucide-react';
 import type { LeaveRequest } from '@/types/database';
+import { formatDurationMinutes, formatTimeHHMM } from '@/utils/leave-utils';
 
 export default function PimpinanApprovalPage() {
   const { profile } = useAuth();
@@ -104,7 +105,7 @@ export default function PimpinanApprovalPage() {
       setAdminNotes('');
       setRejectionReason('');
       fetchLeaveRequests();
-    } catch (err) {
+    } catch (err) { 
       toast({
         title: 'Gagal',
         description: err instanceof Error ? err.message : 'Terjadi kesalahan',
@@ -130,6 +131,26 @@ export default function PimpinanApprovalPage() {
       case 'rejected': return <Badge variant="destructive" className="flex items-center gap-1"><XCircle className="h-3 w-3" /> Ditolak</Badge>;
       default: return <Badge>{status}</Badge>;
     }
+  };
+
+  const getScheduleLabel = (req: LeaveRequest): string => {
+    if (req.request_mode === 'partial_day') {
+      return `${formatDateTable(req.start_date)} (${formatTimeHHMM(req.start_time)} - ${formatTimeHHMM(req.end_time)})`;
+    }
+
+    return `${formatDateTable(req.start_date)} - ${formatDateTable(req.end_date)}`;
+  };
+
+  const getScopeBadge = (req: LeaveRequest) => {
+    if (req.request_mode !== 'partial_day') {
+      return <Badge variant="outline">Izin Harian</Badge>;
+    }
+
+    if (req.affects_attendance) {
+      return <Badge variant="warning">Sementara lebih dari 6 Jam</Badge>;
+    }
+
+    return <Badge variant="success">Sementara maksimal 6 Jam</Badge>;
   };
 
   const getActionButtons = (req: LeaveRequest) => {
@@ -159,8 +180,13 @@ export default function PimpinanApprovalPage() {
                     <strong>{(req.profiles as unknown as { full_name: string })?.full_name}</strong>?
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Tanggal: {formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}
+                    Jadwal: {getScheduleLabel(req)}
                   </p>
+                  {req.request_mode === 'partial_day' && req.duration_minutes && (
+                    <p className="text-xs text-muted-foreground">
+                      Durasi: {formatDurationMinutes(req.duration_minutes)}
+                    </p>
+                  )}
                   <div className="rounded-lg bg-muted p-3">
                     <p className="text-sm font-medium mb-1">Alasan Pengajuan:</p>
                     <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
@@ -354,7 +380,7 @@ export default function PimpinanApprovalPage() {
                       <TableHead>Nama</TableHead>
                       <TableHead>Divisi</TableHead>
                       <TableHead>Tipe</TableHead>
-                      <TableHead>Tanggal</TableHead>
+                      <TableHead>Jadwal</TableHead>
                       <TableHead>Alasan</TableHead>
                       <TableHead>Lampiran</TableHead>
                       <TableHead>Status</TableHead>
@@ -369,8 +395,16 @@ export default function PimpinanApprovalPage() {
                           <TableCell className="font-medium">{p?.full_name}</TableCell>
                           <TableCell>{p?.division}</TableCell>
                           <TableCell className="capitalize">{req.type}</TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}
+                          <TableCell>
+                            <div className="space-y-1">
+                              <p className="whitespace-nowrap">{getScheduleLabel(req)}</p>
+                              <div>{getScopeBadge(req)}</div>
+                              {req.request_mode === 'partial_day' && req.duration_minutes && (
+                                <p className="text-xs text-muted-foreground">
+                                  Durasi: {formatDurationMinutes(req.duration_minutes)}
+                                </p>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="max-w-[300px]">
                             <p className="whitespace-pre-wrap text-sm">{req.reason}</p>
