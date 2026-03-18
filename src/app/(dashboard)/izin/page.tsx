@@ -176,24 +176,36 @@ export default function IzinPage() {
     }
   };
 
-  const getScheduleLabel = (req: LeaveRequest): string => {
+  const getScheduleDisplay = (req: LeaveRequest) => {
     if (req.request_mode === 'partial_day') {
-      return `${formatDateTable(req.start_date)} (${formatTimeHHMM(req.start_time)} - ${formatTimeHHMM(req.end_time)})`;
+      return (
+        <div className="space-y-0.5">
+          <p className="font-medium whitespace-nowrap">{formatDateTable(req.start_date)}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatTimeHHMM(req.start_time)} - {formatTimeHHMM(req.end_time)}
+          </p>
+        </div>
+      );
     }
 
-    return `${formatDateTable(req.start_date)} - ${formatDateTable(req.end_date)}`;
+    return <p className="whitespace-nowrap">{formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}</p>;
+  };
+
+  const getTemporaryImpactText = (req: LeaveRequest): string | null => {
+    if (req.request_mode !== 'partial_day') return null;
+    return req.affects_attendance ? 'Dihitung izin' : 'Tetap hadir';
   };
 
   const getRequestModeBadge = (req: LeaveRequest) => {
     if (req.request_mode !== 'partial_day') {
-      return <Badge variant="outline">Izin Harian</Badge>;
+      return <Badge variant="outline">Harian</Badge>;
     }
 
     if (req.affects_attendance) {
-      return <Badge variant="warning">Izin Sementara lebih dari 6 Jam</Badge>;
+      return <Badge variant="warning">Sementara 6j+</Badge>;
     }
 
-    return <Badge variant="success">Izin Sementara maksimal 6 Jam</Badge>;
+    return <Badge variant="secondary">Sementara</Badge>;
   };
 
   const statusBadge = (status: string) => {
@@ -320,15 +332,12 @@ export default function IzinPage() {
                     {leaveRequests.map((req) => (
                       <TableRow key={req.id}>
                         <TableCell className="capitalize font-medium">{req.type}</TableCell>
-                        <TableCell>{getScheduleLabel(req)}</TableCell>
+                        <TableCell>{getScheduleDisplay(req)}</TableCell>
                         <TableCell>
                           <div className="space-y-1">
                             {getRequestModeBadge(req)}
-                            {req.request_mode === 'partial_day' && req.duration_minutes && (
-                              <p className="text-xs text-muted-foreground">
-                                Durasi: {formatDurationMinutes(req.duration_minutes)}
-                              </p>
-                            )}
+                            {req.request_mode === 'partial_day' && req.duration_minutes && <p className="text-xs text-muted-foreground">{formatDurationMinutes(req.duration_minutes)}</p>}
+                            {getTemporaryImpactText(req) && <p className="text-xs text-muted-foreground">{getTemporaryImpactText(req)}</p>}
                           </div>
                         </TableCell>
                         <TableCell className="max-w-[300px]">
@@ -388,7 +397,7 @@ export default function IzinPage() {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div>
                         <span className="text-xs text-muted-foreground">Jadwal:</span>
-                        <p className="font-medium">{getScheduleLabel(req)}</p>
+                        <div className="mt-1">{getScheduleDisplay(req)}</div>
                       </div>
                       <div>
                         <span className="text-xs text-muted-foreground">Kategori:</span>
@@ -398,10 +407,9 @@ export default function IzinPage() {
                       </div>
                     </div>
                     {req.request_mode === 'partial_day' && req.duration_minutes && (
-                      <p className="text-xs text-muted-foreground">
-                        Durasi: {formatDurationMinutes(req.duration_minutes)}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{formatDurationMinutes(req.duration_minutes)}</p>
                     )}
+                    {getTemporaryImpactText(req) && <p className="text-xs text-muted-foreground">{getTemporaryImpactText(req)}</p>}
                     <div>
                       <span className="text-xs text-muted-foreground">Alasan:</span>
                       <p className="text-sm whitespace-pre-wrap">{req.reason}</p>

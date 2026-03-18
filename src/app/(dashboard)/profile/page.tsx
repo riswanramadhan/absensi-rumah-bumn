@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -11,10 +11,17 @@ import { Label } from '@/components/ui/label';
 import ProfileLoading from './loading';
 import { UserCircle, Loader2, Eye, EyeOff, Lock, AtSign, Instagram, Check, X as XIcon, KeyRound, UserPen } from 'lucide-react';
 import ProfilePictureUpload from '@/components/profile/ProfilePictureUpload';
-import { generateGenZMessage } from '@/utils/gen-z-messages';
 import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
 import { SuccessPopup } from '@/components/shared/SuccessPopup';
 import type { Profile } from '@/types/database';
+
+function normalizeText(value: string | null | undefined): string {
+  return (value || '').trim();
+}
+
+function normalizeInstagram(value: string | null | undefined): string {
+  return normalizeText(value).replace(/^@/, '').toLowerCase();
+}
 
 export default function ProfilePage() {
   const { profile, refetchProfile } = useAuth();
@@ -58,6 +65,35 @@ export default function ProfilePage() {
     }
   }, [profile]);
 
+  const hasProfileChanges = useMemo(() => {
+    if (!profile) return false;
+
+    const current = {
+      full_name: normalizeText(profile.full_name),
+      phone: normalizeText(profile.phone),
+      address: normalizeText(profile.address),
+      university: normalizeText(profile.university),
+      major: normalizeText(profile.major),
+      semester: Number(profile.semester || 0),
+      instagram_username: normalizeInstagram(profile.instagram_username),
+    };
+
+    const draft = {
+      full_name: normalizeText(formData.full_name),
+      phone: normalizeText(formData.phone),
+      address: normalizeText(formData.address),
+      university: normalizeText(formData.university),
+      major: normalizeText(formData.major),
+      semester: Number(formData.semester || 0),
+      instagram_username: normalizeInstagram(formData.instagram_username),
+    };
+
+    return Object.keys(current).some((key) => {
+      const field = key as keyof typeof current;
+      return current[field] !== draft[field];
+    });
+  }, [formData, profile]);
+
   // Debounced username check
   useEffect(() => {
     if (!newUsername || newUsername.length < 3) {
@@ -85,8 +121,22 @@ export default function ProfilePage() {
 
   if (!profile) return <ProfileLoading />;
 
+  const showSuccessLikePassword = (title: string, message: string) => {
+    setSuccessPopup({
+      open: true,
+      title,
+      message,
+      theme: 'blue',
+    });
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!hasProfileChanges) {
+      return;
+    }
+
     setLoading(true);
     try {
       const igUsername = (formData.instagram_username || '').replace(/^@/, '').trim();
@@ -105,8 +155,7 @@ export default function ProfilePage() {
 
       if (error) throw error;
 
-      const msg = generateGenZMessage('profile_updated');
-      setSuccessPopup({ open: true, title: 'Profil Diperbarui!', message: msg, theme: 'green' });
+      showSuccessLikePassword('Profil Berhasil Diubah!', 'Perubahan profil kamu sudah tersimpan.');
       refetchProfile();
     } catch {
       toast({ title: 'Gagal', description: 'Gagal memperbarui profil', variant: 'destructive' });
@@ -140,12 +189,7 @@ export default function ProfilePage() {
 
       if (!res.ok) throw new Error(data.error);
 
-      setSuccessPopup({
-        open: true,
-        title: 'Password Berhasil Diubah!',
-        message: 'Jangan lupa password barunya ya!',
-        theme: 'blue',
-      });
+      showSuccessLikePassword('Password Berhasil Diubah!', 'Jangan lupa password barunya ya!');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -182,12 +226,8 @@ export default function ProfilePage() {
 
       if (!res.ok) throw new Error(data.error);
 
-      setSuccessPopup({
-        open: true,
-        title: 'Username Berhasil Diubah!',
-        message: `Username baru kamu: @${data.newUsername}`,
-        theme: 'purple',
-      });
+      const savedUsername = data.newUsername || newUsername;
+      showSuccessLikePassword('Username Berhasil Diubah!', `Username login kamu sekarang: @${savedUsername}`);
       setNewUsername('');
       setShowUsernameSection(false);
       refetchProfile();
@@ -326,7 +366,13 @@ export default function ProfilePage() {
                 <Input
                   type="number"
                   value={formData.semester || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, semester: parseInt(e.target.value) }))}
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    setFormData((prev) => ({
+                      ...prev,
+                      semester: nextValue === '' ? undefined : Number(nextValue),
+                    }));
+                  }}
                   className="min-h-[44px]"
                 />
               </div>
@@ -353,7 +399,7 @@ export default function ProfilePage() {
                 className="min-h-[44px]"
               />
             </div>
-            <Button type="submit" disabled={loading} className="w-full min-h-[48px] sm:w-auto">
+            <Button type="submit" disabled={loading || !hasProfileChanges} className="w-full min-h-[48px] sm:w-auto">
               {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan...</> : 'Simpan Perubahan'}
             </Button>
           </form>

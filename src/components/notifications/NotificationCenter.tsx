@@ -61,7 +61,9 @@ export function NotificationCenter({ userId, role }: NotificationCenterProps) {
     if (notifications.length > 0 && notifications[0].id !== lastNotifIdRef.current) {
       const newest = notifications[0];
       if (!newest.is_read && lastNotifIdRef.current !== null) {
-        setBannerQueue(prev => [...prev, newest]);
+        queueMicrotask(() => {
+          setBannerQueue((prev) => [...prev, newest]);
+        });
       }
       lastNotifIdRef.current = newest.id;
     }
@@ -70,8 +72,11 @@ export function NotificationCenter({ userId, role }: NotificationCenterProps) {
   // Process banner queue
   useEffect(() => {
     if (!currentBanner && bannerQueue.length > 0) {
-      setCurrentBanner(bannerQueue[0]);
-      setBannerQueue(prev => prev.slice(1));
+      const nextBanner = bannerQueue[0];
+      queueMicrotask(() => {
+        setCurrentBanner(nextBanner);
+        setBannerQueue((prev) => prev.slice(1));
+      });
     }
   }, [currentBanner, bannerQueue]);
 

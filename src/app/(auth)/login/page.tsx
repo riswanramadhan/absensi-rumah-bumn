@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -40,14 +40,17 @@ export default function LoginPage() {
       let lastError: Error | null = null;
       let loginSuccess = false;
 
+      // Always clear stale local session before trying credentials.
+      await supabase.auth.signOut({ scope: 'local' });
+
       // Try login with email candidates derived from entered username
       for (const email of emailCandidates) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
 
-        if (!error) {
+        if (!error && data.user) {
           loginSuccess = true;
           lastError = null;
           break;
@@ -69,11 +72,11 @@ export default function LoginPage() {
           if (res.ok) {
             const data = await res.json();
             if (data.email && !emailCandidates.includes(data.email)) {
-              const { error } = await supabase.auth.signInWithPassword({
+              const { data: loginData, error } = await supabase.auth.signInWithPassword({
                 email: data.email,
                 password,
               });
-              if (!error) {
+              if (!error && loginData.user) {
                 loginSuccess = true;
                 lastError = null;
               }
@@ -85,6 +88,7 @@ export default function LoginPage() {
       }
 
       if (!loginSuccess || lastError) {
+        await supabase.auth.signOut({ scope: 'local' });
         toast({
           title: 'Login Gagal',
           description: 'Username atau password salah. Silakan coba lagi.',
@@ -100,6 +104,7 @@ export default function LoginPage() {
         router.refresh();
       }, 2000);
     } catch {
+      await supabase.auth.signOut({ scope: 'local' });
       toast({
         title: 'Error',
         description: 'Terjadi kesalahan. Silakan coba lagi.',

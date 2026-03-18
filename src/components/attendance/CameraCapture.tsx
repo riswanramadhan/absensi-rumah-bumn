@@ -35,6 +35,37 @@ function formatTime(date: Date): string {
   }) + ' WITA';
 }
 
+function getFacingKeywords(mode: CameraFacingMode): string[] {
+  return mode === 'environment'
+    ? ['back', 'rear', 'environment', 'belakang']
+    : ['front', 'user', 'facetime', 'depan'];
+}
+
+async function getPreferredDeviceId(mode: CameraFacingMode): Promise<string | null> {
+  if (!navigator.mediaDevices?.enumerateDevices) {
+    return null;
+  }
+
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoInputs = devices.filter((device) => device.kind === 'videoinput');
+    const preferredKeywords = getFacingKeywords(mode);
+
+    const preferredDevice = videoInputs.find((device) => {
+      const label = device.label.toLowerCase();
+      return preferredKeywords.some((keyword) => label.includes(keyword));
+    });
+
+    return preferredDevice?.deviceId || null;
+  } catch {
+    return null;
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function getCaptureMeta(captureType: CaptureType): { label: string; bannerColor: string } {
   if (captureType === 'check-out') {
     return { label: 'ABSENSI KELUAR', bannerColor: 'rgba(220, 38, 38, 0.85)' };
@@ -186,6 +217,7 @@ export function CameraCapture({
   const [currentTime, setCurrentTime] = useState(new Date());
   const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
   const [switchingCamera, setSwitchingCamera] = useState(false);
+  const [streamVersion, setStreamVersion] = useState(0);
 
   const captureMeta = getCaptureMeta(attendanceType);
   const previewActionLabel = attendanceType === 'leave-proof' ? 'foto bukti izin' : 'foto selfie';
@@ -204,6 +236,18 @@ export function CameraCapture({
     }
   }, []);
 
+  const attachStreamToVideo = useCallback(async (stream: MediaStream) => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.srcObject = stream;
+    try {
+      await video.play();
+    } catch {
+      // autoplay may be blocked, user interaction will trigger play
+    }
+  }, []);
+
   // Live clock update every second for watermark overlay
   useEffect(() => {
     if (!cameraStarted || capturedImage) return;
@@ -216,12 +260,9 @@ export function CameraCapture({
     const video = videoRef.current;
     const stream = streamRef.current;
     if (video && stream && cameraStarted && !capturedImage) {
-      video.srcObject = stream;
-      video.play().catch(() => {
-        // autoplay may be blocked, user interaction will trigger play
-      });
+      void attachStreamToVideo(stream);
     }
-  }, [cameraStarted, capturedImage]);
+  }, [attachStreamToVideo, cameraStarted, capturedImage, streamVersion]);
 
   // Cleanup stream on unmount - fully release camera hardware
   useEffect(() => {
@@ -241,11 +282,23 @@ export function CameraCapture({
     try {
       setError(null);
       stopCameraStream();
+      await wait(120);
 
       let mediaStream: MediaStream | null = null;
       let lastError: unknown;
+      const preferredDeviceId = await getPreferredDeviceId(preferredFacingMode);
 
       const attempts: MediaStreamConstraints[] = [
+        ...(preferredDeviceId
+          ? [{
+              video: {
+                deviceId: { exact: preferredDeviceId },
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+              },
+              audio: false,
+            }]
+          : []),
         {
           video: {
             facingMode: { ideal: preferredFacingMode },
@@ -284,6 +337,11 @@ export function CameraCapture({
       streamRef.current = mediaStream;
       setFacingMode(preferredFacingMode);
       setCameraStarted(true);
+      setStreamVersion((prev) => prev + 1);
+
+      if (videoRef.current) {
+        await attachStreamToVideo(mediaStream);
+      }
     } catch (err) {
       console.error('Camera error:', err);
       setError(
@@ -293,7 +351,7 @@ export function CameraCapture({
     } finally {
       setSwitchingCamera(false);
     }
-  }, [facingMode, stopCameraStream]);
+  }, [attachStreamToVideo, facingMode, stopCameraStream]);
 
   const toggleCamera = useCallback(async () => {
     const nextMode: CameraFacingMode = facingMode === 'user' ? 'environment' : 'user';
@@ -402,6 +460,7 @@ export function CameraCapture({
         <div className="w-full max-w-md">
           <div className="relative overflow-hidden rounded-lg bg-black">
             <video
+              key={`${facingMode}-${streamVersion}`}
               ref={videoRef}
               autoPlay
               playsInline

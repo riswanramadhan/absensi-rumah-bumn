@@ -62,8 +62,10 @@ export function useNotifications(userId?: string, role?: string) {
 
     fetchNotifications();
 
+    const channelScope = role || 'all';
+
     const channel = supabase
-      .channel(`notifications-${userId}`)
+      .channel(`notifications-${userId}-${channelScope}`)
       .on(
         'postgres_changes',
         {
@@ -83,7 +85,7 @@ export function useNotifications(userId?: string, role?: string) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userId, supabase, fetchNotifications]);
+  }, [fetchNotifications, role, supabase, userId]);
 
   return {
     notifications,

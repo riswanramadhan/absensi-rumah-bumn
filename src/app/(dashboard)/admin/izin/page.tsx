@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useAuth } from '@/hooks/useAuth';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,7 +19,6 @@ import type { LeaveRequest } from '@/types/database';
 import { formatDurationMinutes, formatTimeHHMM } from '@/utils/leave-utils';
 
 export default function AdminIzinPage() {
-  const { profile } = useAuth();
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -135,22 +133,42 @@ export default function AdminIzinPage() {
 
   const getScheduleLabel = (req: LeaveRequest): string => {
     if (req.request_mode === 'partial_day') {
-      return `${formatDateTable(req.start_date)} (${formatTimeHHMM(req.start_time)} - ${formatTimeHHMM(req.end_time)})`;
+      return `${formatDateTable(req.start_date)} • ${formatTimeHHMM(req.start_time)}-${formatTimeHHMM(req.end_time)}`;
     }
 
     return `${formatDateTable(req.start_date)} - ${formatDateTable(req.end_date)}`;
   };
 
+  const getScheduleDisplay = (req: LeaveRequest) => {
+    if (req.request_mode === 'partial_day') {
+      return (
+        <div className="space-y-0.5">
+          <p className="font-medium whitespace-nowrap">{formatDateTable(req.start_date)}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatTimeHHMM(req.start_time)} - {formatTimeHHMM(req.end_time)}
+          </p>
+        </div>
+      );
+    }
+
+    return <p className="whitespace-nowrap">{formatDateTable(req.start_date)} - {formatDateTable(req.end_date)}</p>;
+  };
+
+  const getTemporaryImpactText = (req: LeaveRequest): string | null => {
+    if (req.request_mode !== 'partial_day') return null;
+    return req.affects_attendance ? 'Dihitung izin' : 'Tetap hadir';
+  };
+
   const getScopeBadge = (req: LeaveRequest) => {
     if (req.request_mode !== 'partial_day') {
-      return <Badge variant="outline">Izin Harian</Badge>;
+      return <Badge variant="outline">Harian</Badge>;
     }
 
     if (req.affects_attendance) {
-      return <Badge variant="warning">Sementara lebih dari 6 Jam</Badge>;
+      return <Badge variant="warning">Sementara 6j+</Badge>;
     }
 
-    return <Badge variant="success">Sementara maksimal 6 Jam</Badge>;
+    return <Badge variant="secondary">Sementara</Badge>;
   };
 
   const getActionButtons = (req: LeaveRequest) => {
@@ -177,10 +195,9 @@ export default function AdminIzinPage() {
                   Jadwal: {getScheduleLabel(req)}
                 </p>
                 {req.request_mode === 'partial_day' && req.duration_minutes && (
-                  <p className="text-xs text-muted-foreground">
-                    Durasi: {formatDurationMinutes(req.duration_minutes)}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{formatDurationMinutes(req.duration_minutes)}</p>
                 )}
+                {getTemporaryImpactText(req) && <p className="text-xs text-muted-foreground">{getTemporaryImpactText(req)}</p>}
                 <div className="rounded-lg bg-muted p-3">
                   <p className="text-sm font-medium mb-1">Alasan:</p>
                   <p className="text-sm whitespace-pre-wrap">{req.reason}</p>
@@ -397,13 +414,12 @@ export default function AdminIzinPage() {
                           <TableCell className="capitalize">{req.type}</TableCell>
                           <TableCell>
                             <div className="space-y-1">
-                              <p className="whitespace-nowrap">{getScheduleLabel(req)}</p>
+                              {getScheduleDisplay(req)}
                               <div>{getScopeBadge(req)}</div>
                               {req.request_mode === 'partial_day' && req.duration_minutes && (
-                                <p className="text-xs text-muted-foreground">
-                                  Durasi: {formatDurationMinutes(req.duration_minutes)}
-                                </p>
+                                <p className="text-xs text-muted-foreground">{formatDurationMinutes(req.duration_minutes)}</p>
                               )}
+                              {getTemporaryImpactText(req) && <p className="text-xs text-muted-foreground">{getTemporaryImpactText(req)}</p>}
                             </div>
                           </TableCell>
                           <TableCell className="max-w-[300px]">

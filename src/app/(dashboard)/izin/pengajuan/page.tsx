@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CameraCapture } from '@/components/attendance/CameraCapture';
 import { AlertTriangle, ArrowLeft, Camera, Info, Loader2, MapPin, Upload } from 'lucide-react';
-import { getTodayDateString } from '@/utils/date-formatter';
+import { formatDateTable, getTodayDateString } from '@/utils/date-formatter';
 import { getCurrentPosition, type GPSPosition } from '@/utils/gps-validator';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
 import {
@@ -287,7 +287,7 @@ export default function PengajuanIzinPage() {
             </DialogTitle>
             <DialogDescription>
               Durasi izin sementara Anda melebihi {TEMPORARY_LEAVE_THRESHOLD_MINUTES / 60} jam.
-              Jika pengajuan ini disetujui, tanggal tersebut akan dihitung sebagai izin dan check-in/check-out tidak bisa dilakukan.
+              Jika disetujui, tanggal tersebut dihitung izin.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -367,12 +367,12 @@ export default function PengajuanIzinPage() {
                     <SelectValue placeholder="Pilih jenis izin" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="date_range">Izin Rentang Hari</SelectItem>
-                    <SelectItem value="partial_day">Izin Sementara (Per Hari)</SelectItem>
+                    <SelectItem value="date_range">Harian (Tanggal)</SelectItem>
+                    <SelectItem value="partial_day">Sementara (Jam)</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Izin sementara berlaku untuk satu tanggal saja, dengan jam izin antara 08:00 sampai 17:00.
+                  Sementara: 1 tanggal, jam 08:00-17:00.
                 </p>
               </div>
             )}
@@ -407,7 +407,7 @@ export default function PengajuanIzinPage() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <div className="space-y-4 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
                 <div className="space-y-2">
                   <Label htmlFor="leave_date">Tanggal Izin Sementara *</Label>
                   <Input
@@ -445,9 +445,7 @@ export default function PengajuanIzinPage() {
                   </div>
                 </div>
 
-                <div className="rounded-md bg-white p-3 text-xs text-muted-foreground">
-                  Durasi maksimal jam kerja izin sementara adalah 08:00 - 17:00.
-                </div>
+                <p className="text-xs text-muted-foreground">Jam operasional izin sementara: 08:00 - 17:00.</p>
 
                 {temporaryValidationError && (
                   <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -470,10 +468,10 @@ export default function PengajuanIzinPage() {
                       <Info className="mt-0.5 h-4 w-4" />
                     )}
                     <p>
-                      Durasi izin sementara: <strong>{formatDurationMinutes(temporaryDuration)}</strong>.{' '}
+                      Jadwal: <strong>{formatDateTable(temporaryDate)}</strong> • <strong>{startTime} - {endTime}</strong> • <strong>{formatDurationMinutes(temporaryDuration)}</strong>.{' '}
                       {isOverSixHours
-                        ? 'Jika disetujui, tanggal ini akan dihitung izin dan absensi nonaktif.'
-                        : 'Jika disetujui, status kehadiran tetap hadir.'}
+                        ? 'Disetujui: dihitung izin.'
+                        : 'Disetujui: tetap hadir.'}
                     </p>
                   </div>
                 )}
@@ -497,7 +495,7 @@ export default function PengajuanIzinPage() {
                 <div className="space-y-1">
                   <Label>Foto Bukti Izin + Lokasi *</Label>
                   <p className="text-xs text-sky-800">
-                    Foto bukti izin wajib disertakan. Lokasi diambil dari GPS saat kamera dibuka tanpa pembatasan radius kantor.
+                    Wajib foto bukti + lokasi GPS (tanpa batas radius kantor).
                   </p>
                 </div>
 

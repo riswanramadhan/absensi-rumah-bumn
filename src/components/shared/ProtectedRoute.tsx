@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import type { UserRole } from '@/types/database';
 
@@ -12,8 +12,9 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user, profile, loading, profileLoaded } = useAuth();
+  const { user, profile, loading, profileLoaded, signOut } = useAuth();
   const router = useRouter();
+  const handledMissingProfileRef = useRef(false);
 
   useEffect(() => {
     if (loading) return;
@@ -23,18 +24,31 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
       return;
     }
 
-    if (allowedRoles && !profileLoaded) {
+    if (!profileLoaded) {
+      return;
+    }
+
+    if (!profile) {
+      if (handledMissingProfileRef.current) {
+        return;
+      }
+
+      handledMissingProfileRef.current = true;
+      void (async () => {
+        await signOut();
+        router.replace('/login');
+      })();
       return;
     }
 
     if (allowedRoles && (!profile || !allowedRoles.includes(profile.role))) {
       router.replace('/dashboard');
     }
-  }, [user, profile, loading, profileLoaded, router, allowedRoles]);
+  }, [allowedRoles, loading, profile, profileLoaded, router, signOut, user]);
 
-  if (loading) return <PageLoading />;
+  if (loading || (user && !profileLoaded)) return <PageLoading />;
   if (!user) return null;
-  if (allowedRoles && !profileLoaded) return <PageLoading />;
+  if (!profile) return null;
   if (allowedRoles && (!profile || !allowedRoles.includes(profile.role))) return null;
 
   return <>{children}</>;
