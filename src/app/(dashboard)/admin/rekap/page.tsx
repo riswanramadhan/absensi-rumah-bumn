@@ -38,7 +38,7 @@ export default function RekapPage() {
           .gte('date', startDate)
           .lte('date', endDate)
           .order('date', { ascending: true })
-          .limit(700);
+          .limit(1000);
 
         setAttendances(data || []);
       } catch {
