@@ -20,6 +20,17 @@ interface AttendanceButtonProps {
 }
 
 type Step = 'location' | 'camera' | 'processing' | 'success';
+type AttendanceType = AttendanceButtonProps['type'];
+
+const titleByType: Record<AttendanceType, string> = {
+  'check-in': 'Absensi Masuk',
+  'check-out': 'Absensi Keluar',
+};
+
+const messageContextByType: Record<AttendanceType, 'check_in' | 'check_out'> = {
+  'check-in': 'check_in',
+  'check-out': 'check_out',
+};
 
 export function AttendanceButton({ type }: AttendanceButtonProps) {
   const [step, setStep] = useState<Step>('location');
@@ -32,7 +43,12 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
   const { toast } = useToast();
   const router = useRouter();
 
-  const title = type === 'check-in' ? 'Absensi Masuk' : 'Absensi Keluar';
+  const title = titleByType[type];
+  const successMessage = generateGenZMessage(messageContextByType[type]);
+  const updateAttendanceByType: Record<AttendanceType, (isoTimestamp: string) => void> = {
+    'check-in': setOptimisticCheckIn,
+    'check-out': setOptimisticCheckOut,
+  };
 
   const handleLocationValid = (lat: number, lon: number) => {
     setLatitude(lat);
@@ -79,34 +95,33 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
 
       // Optimistic update — immediately update dashboard state
       const now = new Date().toISOString();
-      if (type === 'check-in') {
-        setOptimisticCheckIn(now);
-      } else {
-        setOptimisticCheckOut(now);
-      }
+      updateAttendanceByType[type](now);
 
       // Show success
       setStep('success');
-      // Show success and lateness if provided by server
-      if (type === 'check-in' && result.is_late) {
-        toast({
-          title: 'Terlambat',
-          description: `Anda terlambat ${result.late_duration_text || formatLateDuration(result.late_minutes || 0)}.`,
-          variant: 'destructive',
-        });
-      } else if (type === 'check-in') {
-        toast({
-          title: 'Tepat Waktu',
-          description: 'Check-in Anda tercatat tepat waktu.',
-          variant: 'success' as 'default',
-        });
-      } else {
-        toast({
+      const toastByType: Record<
+        AttendanceType,
+        { title: string; description: string; variant: 'destructive' | 'success' }
+      > = {
+        'check-in': result.is_late
+          ? {
+              title: 'Terlambat',
+              description: `Anda terlambat ${result.late_duration_text || formatLateDuration(result.late_minutes || 0)}.`,
+              variant: 'destructive',
+            }
+          : {
+              title: 'Tepat Waktu',
+              description: 'Check-in Anda tercatat tepat waktu.',
+              variant: 'success',
+            },
+        'check-out': {
           title: 'Berhasil!',
-          description: generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out'),
-          variant: 'success' as 'default',
-        });
-      }
+          description: successMessage,
+          variant: 'success',
+        },
+      };
+
+      toast(toastByType[type]);
 
       // Refetch actual data from server in background
       refetchAll();
@@ -199,7 +214,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
             <div className="rounded-lg bg-amber-50 p-3 flex items-start gap-2 w-full max-w-sm">
               <Sparkles className="h-5 w-5 mt-0.5 text-amber-500" />
               <p className="text-sm text-amber-700">
-                {generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out')}
+                {successMessage}
               </p>
             </div>
             <Button onClick={() => router.push('/dashboard')} className="mt-4">
