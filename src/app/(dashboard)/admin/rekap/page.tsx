@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { formatDateTable, formatTimeShort, getMonthName } from '@/utils/date-formatter';
+import { formatDateTable, formatTimeShort, getMonthName, getTodayDateString } from '@/utils/date-formatter';
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
 import { ClipboardList, Download, Search, Camera, FileDown, Loader2, Image as ImageIcon } from 'lucide-react';
 import type { Attendance } from '@/types/database';
+import { formatLateDuration } from '@/utils/attendance-rules';
 
 export default function RekapPage() {
   const [attendances, setAttendances] = useState<Attendance[]>([]);
@@ -23,6 +24,10 @@ export default function RekapPage() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
+  const [holidayDate, setHolidayDate] = useState<string>(getTodayDateString());
+  const [holidayNote, setHolidayNote] = useState<string>('');
+  const [holidayActive, setHolidayActive] = useState<boolean>(false);
+  const [holidayLoading, setHolidayLoading] = useState<boolean>(false);
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -34,7 +39,7 @@ export default function RekapPage() {
 
         const { data } = await supabase
           .from('attendances')
-          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
+          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status,is_late,late_minutes, profiles(full_name, division, position, username)')
           .gte('date', startDate)
           .lte('date', endDate)
           .order('date', { ascending: true })
@@ -50,6 +55,73 @@ export default function RekapPage() {
 
     fetchAll();
   }, [selectedMonth, selectedYear, supabase]);
+
+  // Holiday fetch when date changes
+  useEffect(() => {
+    let cancelled = false;
+    const fetchHoliday = async () => {
+      try {
+        setHolidayLoading(true);
+        const res = await fetch(`/api/holidays?date=${encodeURIComponent(holidayDate)}`);
+        const json = await res.json();
+        if (cancelled) return;
+        if (json.holiday) {
+          setHolidayActive(!!json.holiday.active);
+          setHolidayNote(json.holiday.note || '');
+        } else {
+          setHolidayActive(false);
+          setHolidayNote('');
+        }
+      } catch {
+        setHolidayActive(false);
+        setHolidayNote('');
+      } finally {
+        if (!cancelled) setHolidayLoading(false);
+      }
+    };
+
+    void fetchHoliday();
+    return () => { cancelled = true };
+  }, [holidayDate]);
+
+  const saveHoliday = async () => {
+    try {
+      setHolidayLoading(true);
+      const res = await fetch('/api/holidays', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: holidayDate, note: holidayNote, active: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menyimpan libur');
+      setHolidayActive(true);
+      alert('Hari libur disimpan');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal');
+    } finally {
+      setHolidayLoading(false);
+    }
+  };
+
+  const removeHoliday = async () => {
+    try {
+      setHolidayLoading(true);
+      const res = await fetch('/api/holidays', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: holidayDate }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menghapus libur');
+      setHolidayActive(false);
+      setHolidayNote('');
+      alert('Hari libur dihapus');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal');
+    } finally {
+      setHolidayLoading(false);
+    }
+  };
 
   const filteredAttendances = attendances.filter(att => {
     const p = att.profiles as unknown as { full_name: string } | undefined;
@@ -78,6 +150,7 @@ export default function RekapPage() {
         { header: 'Check-out', key: 'checkout', width: 10 },
         { header: 'Foto Keluar', key: 'foto_keluar', width: 15 },
         { header: 'Status', key: 'status', width: 15 },
+        { header: 'Ketepatan', key: 'ketepatan', width: 20 },
       ];
 
       // Style header row
@@ -104,6 +177,7 @@ export default function RekapPage() {
           checkout: formatTimeShort(att.check_out_time),
           foto_keluar: '',
           status: att.status,
+          ketepatan: att.status === 'hadir' ? (att.is_late ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}` : 'Tepat waktu') : '-',
         });
         row.height = 60;
         row.alignment = { vertical: 'middle' };
@@ -161,7 +235,7 @@ export default function RekapPage() {
   const handleExportCSV = () => {
     try {
       const BOM = '\uFEFF';
-      const headers = ['No', 'Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Check-in', 'Check-out', 'Status', 'Foto Masuk URL', 'Foto Keluar URL'];
+      const headers = ['No', 'Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Check-in', 'Check-out', 'Status', 'Ketepatan', 'Foto Masuk URL', 'Foto Keluar URL'];
       
       const rows = filteredAttendances.map((att, i) => {
         const p = att.profiles as unknown as { full_name: string; division: string; position: string } | undefined;
@@ -174,6 +248,7 @@ export default function RekapPage() {
           formatTimeShort(att.check_in_time),
           formatTimeShort(att.check_out_time),
           att.status,
+          att.status === 'hadir' ? (att.is_late ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}` : 'Tepat waktu') : '-',
           att.check_in_photo || '',
           att.check_out_photo || '',
         ].join(',');
@@ -214,6 +289,43 @@ export default function RekapPage() {
             </Button>
           </div>
         </div>
+
+        {/* Holiday management for admin/pimpinan */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Pengaturan Hari Libur</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex-1 min-w-[220px]">
+                <label className="text-sm text-muted-foreground">Tanggal libur</label>
+                <input
+                  type="date"
+                  value={holidayDate}
+                  onChange={(e) => setHolidayDate(e.target.value)}
+                  className="mt-1 block w-full rounded-md border p-2"
+                />
+              </div>
+
+              <div className="flex-1">
+                <label className="text-sm text-muted-foreground">Catatan</label>
+                <Input value={holidayNote} onChange={(e) => setHolidayNote((e.target as HTMLInputElement).value)} className="mt-1" />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button onClick={saveHoliday} disabled={holidayLoading}>
+                  {holidayLoading ? 'Menyimpan...' : 'Set Libur'}
+                </Button>
+                <Button variant="outline" onClick={removeHoliday} disabled={holidayLoading || !holidayActive}>
+                  Hapus Libur
+                </Button>
+              </div>
+            </div>
+            {holidayActive && (
+              <p className="mt-3 text-sm text-emerald-600">Tanggal {formatDateTable(holidayDate)} terdaftar sebagai libur: {holidayNote || 'tanpa catatan'}</p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Filters */}
         <div className="flex flex-wrap gap-4">
@@ -272,6 +384,7 @@ export default function RekapPage() {
                       <TableHead>Check-out</TableHead>
                       <TableHead>Foto Keluar</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Ketepatan</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -333,6 +446,15 @@ export default function RekapPage() {
                               {att.status}
                             </Badge>
                           </TableCell>
+                          <TableCell>
+                            {att.status === 'hadir' ? (
+                              <Badge variant={att.is_late ? 'destructive' : 'success'}>
+                                {att.is_late ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}` : 'Tepat waktu'}
+                              </Badge>
+                            ) : (
+                              <span className="text-sm text-muted-foreground">-</span>
+                            )}
+                          </TableCell>
                         </TableRow>
                       );
                     })}
@@ -345,13 +467,13 @@ export default function RekapPage() {
 
         {/* Photo Preview Modal */}
         <Dialog open={!!previewPhoto} onOpenChange={() => setPreviewPhoto(null)}>
-          <DialogContent className="max-w-lg p-2">
+          <DialogContent className="w-[min(96vw,1100px)] max-w-5xl p-2">
             {previewPhoto && (
               <div className="relative">
                 <img
                   src={previewPhoto}
                   alt="Preview Foto Absensi"
-                  className="w-full rounded-lg"
+                  className="mx-auto w-full h-auto object-contain max-h-[82vh] rounded-lg"
                 />
                 <a
                   href={previewPhoto}

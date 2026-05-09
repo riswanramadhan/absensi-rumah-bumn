@@ -22,12 +22,14 @@ import {
   Hand,
   RefreshCw,
   Users,
+  CalendarDays,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatTimeShort, getTodayDateString } from '@/utils/date-formatter';
 import { getDailyMessage } from '@/utils/gen-z-messages';
 import DashboardLoading from './loading';
-import type { Profile, Attendance } from '@/types/database';
+import { AttendanceHoliday, getAttendanceBlockReason } from '@/utils/attendance-rules';
+import { Input } from '@/components/ui/input';
 
 const MOTIVATIONAL_CHECKIN = [
   "Semangat bekerja hari ini! Kamu pasti bisa!",
@@ -86,6 +88,11 @@ export default function DashboardPage() {
   const [pimpinanLoading, setPimpinanLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [detailModal, setDetailModal] = useState<{ type: string; title: string; users: TodayUserDetail[] } | null>(null);
+  const [holidayDate, setHolidayDate] = useState<string>(getTodayDateString());
+  const [holidayNote, setHolidayNote] = useState('');
+  const [holidayActive, setHolidayActive] = useState(false);
+  const [holidaySaving, setHolidaySaving] = useState(false);
+  const [todayHoliday, setTodayHoliday] = useState<AttendanceHoliday | null>(null);
 
   // Live clock
   useEffect(() => {
@@ -189,6 +196,79 @@ export default function DashboardPage() {
     }
   }, [isPimpinan, fetchPimpinanToday]);
 
+  const fetchHolidayByDate = useCallback(async (date: string) => {
+    try {
+      const response = await fetch(`/api/holidays?date=${encodeURIComponent(date)}`);
+      const result = await response.json();
+      const nextHoliday = result.holiday ?? null;
+      setHolidayActive(!!nextHoliday?.active);
+      setHolidayNote(nextHoliday?.note || '');
+      if (date === getTodayDateString()) {
+        setTodayHoliday(nextHoliday);
+      }
+    } catch {
+      setHolidayActive(false);
+      setHolidayNote('');
+      if (date === getTodayDateString()) {
+        setTodayHoliday(null);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPimpinan) return;
+    void fetchHolidayByDate(holidayDate);
+  }, [fetchHolidayByDate, holidayDate, isPimpinan]);
+
+  const saveHoliday = useCallback(async () => {
+    try {
+      setHolidaySaving(true);
+      const response = await fetch('/api/holidays', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: holidayDate, note: holidayNote, active: true }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal menyimpan hari libur');
+      }
+      setHolidayActive(true);
+      if (holidayDate === getTodayDateString()) {
+        setTodayHoliday(result.holiday);
+      }
+      alert('Hari libur berhasil disimpan.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Gagal menyimpan hari libur');
+    } finally {
+      setHolidaySaving(false);
+    }
+  }, [holidayDate, holidayNote]);
+
+  const removeHoliday = useCallback(async () => {
+    try {
+      setHolidaySaving(true);
+      const response = await fetch('/api/holidays', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: holidayDate }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal menghapus hari libur');
+      }
+      setHolidayActive(false);
+      setHolidayNote('');
+      if (holidayDate === getTodayDateString()) {
+        setTodayHoliday(null);
+      }
+      alert('Hari libur berhasil dihapus.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Gagal menghapus hari libur');
+    } finally {
+      setHolidaySaving(false);
+    }
+  }, [holidayDate]);
+
   if (authLoading || loading) return <DashboardLoading />;
 
   const todayStatus = todayAttendance?.status;
@@ -236,6 +316,7 @@ export default function DashboardPage() {
       red: { bg: 'bg-red-100', icon: 'text-red-600', text: 'text-red-600' },
       gray: { bg: 'bg-gray-100', icon: 'text-gray-600', text: 'text-gray-600' },
     };
+    const todayBlockReason = getAttendanceBlockReason({ date: getTodayDateString(), holiday: todayHoliday });
 
     return (
       <div className="space-y-6">
@@ -276,6 +357,38 @@ export default function DashboardPage() {
             </Button>
           </div>
         </div>
+
+        <Card className="border-slate-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <CalendarDays className="h-5 w-5 text-primary" />
+              Pengaturan Hari Libur
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
+              <Input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} />
+              <Input
+                value={holidayNote}
+                onChange={(e) => setHolidayNote(e.target.value)}
+                placeholder="Catatan libur, misalnya Waisak atau cuti bersama"
+              />
+              <div className="flex gap-2">
+                <Button onClick={saveHoliday} disabled={holidaySaving}>
+                  {holidaySaving ? 'Menyimpan...' : 'Simpan Libur'}
+                </Button>
+                <Button variant="outline" onClick={removeHoliday} disabled={holidaySaving || !holidayActive}>
+                  Hapus
+                </Button>
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+              {todayBlockReason
+                ? `Status hari ini: ${todayBlockReason}`
+                : 'Hari ini bukan hari libur dan absensi tetap mengikuti jam operasional 06.00-21.00 WITA.'}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Realtime Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

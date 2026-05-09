@@ -15,6 +15,7 @@ import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
 import { CheckSquare, Eye, Search } from 'lucide-react';
 import type { Attendance } from '@/types/database';
+import { formatLateDuration } from '@/utils/attendance-rules';
 
 export default function VerifikasiPage() {
   const { profile } = useAuth();
@@ -31,7 +32,7 @@ export default function VerifikasiPage() {
       try {
         const { data } = await supabase
           .from('attendances')
-          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status, profiles(full_name, division, position, username)')
+          .select('id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,status,is_late,late_minutes, profiles(full_name, division, position, username)')
           .eq('date', dateFilter)
           .order('check_in_time', { ascending: true });
 
@@ -120,6 +121,7 @@ export default function VerifikasiPage() {
                     <TableHead>Check-in</TableHead>
                     <TableHead>Check-out</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Ketepatan</TableHead>
                     <TableHead>Foto</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -138,6 +140,15 @@ export default function VerifikasiPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
+                          {att.status === 'hadir' ? (
+                            <Badge variant={att.is_late ? 'destructive' : 'success'}>
+                              {att.is_late ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}` : 'Tepat waktu'}
+                            </Badge>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
                           <div className="flex gap-2">
                             {att.check_in_photo && (
                               <Dialog>
@@ -146,12 +157,12 @@ export default function VerifikasiPage() {
                                     <Eye className="mr-1 h-3 w-3" /> In
                                   </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-2xl">
+                                <DialogContent className="w-[min(96vw,1100px)] max-w-5xl">
                                   <DialogHeader>
                                     <DialogTitle>Foto Check-in - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_in_photo} alt="Check-in" loading="lazy" className="w-full rounded-lg" />
+                                  <img src={att.check_in_photo} alt="Check-in" loading="lazy" className="mx-auto max-h-[82vh] w-full rounded-lg object-contain" />
                                 </DialogContent>
                               </Dialog>
                             )}
@@ -162,12 +173,12 @@ export default function VerifikasiPage() {
                                     <Eye className="mr-1 h-3 w-3" /> Out
                                   </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-2xl">
+                                <DialogContent className="w-[min(96vw,1100px)] max-w-5xl">
                                   <DialogHeader>
                                     <DialogTitle>Foto Check-out - {p?.full_name}</DialogTitle>
                                   </DialogHeader>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={att.check_out_photo} alt="Check-out" loading="lazy" className="w-full rounded-lg" />
+                                  <img src={att.check_out_photo} alt="Check-out" loading="lazy" className="mx-auto max-h-[82vh] w-full rounded-lg object-contain" />
                                 </DialogContent>
                               </Dialog>
                             )}

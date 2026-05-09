@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { calculateDistance } from '@/utils/gps-validator';
 import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
 import { getTodayDateString } from '@/utils/date-formatter';
+import { getAttendanceBlockReason, getAttendanceTiming } from '@/utils/attendance-rules';
 
 const OFFICE_LATITUDE = OFFICE_CONFIG.latitude;
 const OFFICE_LONGITUDE = OFFICE_CONFIG.longitude;
@@ -51,6 +52,18 @@ export async function POST(request: NextRequest) {
 
     // Check approved leaves that affect attendance on the same day.
     const today = getTodayDateString();
+    const { data: holiday } = await supabase
+      .from('holidays')
+      .select('date,note,active')
+      .eq('date', today)
+      .eq('active', true)
+      .maybeSingle();
+
+    const blockedReason = getAttendanceBlockReason({ date: today, holiday });
+    if (blockedReason) {
+      return NextResponse.json({ error: blockedReason }, { status: 400 });
+    }
+
     const { data: blockingLeaves } = await supabase
       .from('leave_requests')
       .select('type, request_mode, start_time, end_time')
@@ -108,6 +121,7 @@ export async function POST(request: NextRequest) {
       .getPublicUrl(fileName);
 
     const now = new Date();
+    const timing = getAttendanceTiming(now);
 
     // Insert or update attendance record
     if (existingAttendance) {
@@ -121,6 +135,8 @@ export async function POST(request: NextRequest) {
           status: 'hadir',
           auto_marked: false,
           marked_at: null,
+          is_late: timing.isLate,
+          late_minutes: timing.lateMinutes,
         })
         .eq('id', existingAttendance.id);
 
@@ -136,12 +152,20 @@ export async function POST(request: NextRequest) {
           check_in_longitude: longitude,
           check_in_photo: publicUrl,
           status: 'hadir',
+          is_late: timing.isLate,
+          late_minutes: timing.lateMinutes,
         });
 
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, photoUrl: publicUrl });
+    return NextResponse.json({
+      success: true,
+      photoUrl: publicUrl,
+      is_late: timing.isLate,
+      late_minutes: timing.lateMinutes,
+      late_duration_text: timing.lateDurationText,
+    });
   } catch (error) {
     console.error('Check-in error:', error);
     return NextResponse.json({ error: 'Terjadi kesalahan saat proses check-in' }, { status: 500 });

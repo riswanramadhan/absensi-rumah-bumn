@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Search, MapPin, GraduationCap, Building2, Instagram, Briefcase, Crown, Shield } from 'lucide-react';
+import { Search, MapPin, GraduationCap, Building2, Instagram, Briefcase, Crown, Shield, Phone } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -235,6 +235,18 @@ function ProfileCard({ profile, onSelect }: { profile: Profile; onSelect: () => 
               {profile.major}
             </Badge>
           )}
+          {profile.instagram_username && (
+            <Badge variant="outline" className="text-xs font-normal">
+              <Instagram className="mr-1 h-3 w-3" />
+              @{profile.instagram_username.replace('@', '')}
+            </Badge>
+          )}
+          {profile.phone && (
+            <Badge variant="outline" className="text-xs font-normal">
+              <Phone className="mr-1 h-3 w-3" />
+              {profile.phone}
+            </Badge>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -305,20 +317,41 @@ function ProfileDetail({ profile }: { profile: Profile }) {
           </div>
         </div>
 
-        {profile.instagram_username && (
-          <div className="flex items-start gap-3">
-            <Instagram className="h-5 w-5 text-pink-600 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Instagram</p>
-              <a 
-                href={`https://instagram.com/${profile.instagram_username.replace('@', '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-blue-600 hover:underline"
-              >
-                @{profile.instagram_username.replace('@', '')}
-              </a>
-            </div>
+        {(profile.instagram_username || profile.phone) && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {profile.instagram_username && (
+              <div className="flex items-start gap-3">
+                <Instagram className="h-5 w-5 text-pink-600 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Instagram</p>
+                  <a 
+                    href={`https://instagram.com/${profile.instagram_username.replace('@', '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-blue-600 hover:underline"
+                  >
+                    @{profile.instagram_username.replace('@', '')}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {profile.phone && (
+              <div className="flex items-start gap-3">
+                <Phone className="h-5 w-5 text-emerald-600 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">WhatsApp</p>
+                  <a
+                    href={`https://wa.me/${profile.phone.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-blue-600 hover:underline"
+                  >
+                    {profile.phone}
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

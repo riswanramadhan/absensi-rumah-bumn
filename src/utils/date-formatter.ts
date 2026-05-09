@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { getWitaDateString } from '@/utils/attendance-rules';
 
 /**
  * Format date to Indonesian locale string
@@ -52,10 +53,7 @@ export function formatTimeShort(date: Date | string | null): string {
  * Uses WITA timezone (UTC+8) for consistency
  */
 export function getTodayDateString(): string {
-  const now = new Date();
-  // WITA = UTC+8
-  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
-  return wita.toISOString().split('T')[0];
+  return getWitaDateString();
 }
 
 /**

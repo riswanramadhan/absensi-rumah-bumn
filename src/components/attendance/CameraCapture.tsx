@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Camera, Check, FlipHorizontal2, Loader2, RotateCcw } from 'lucide-react';
+import { reverseGeocode } from '@/utils/reverse-geocode';
 
 type CameraFacingMode = 'user' | 'environment';
 type CaptureType = 'check-in' | 'check-out' | 'leave-proof';
@@ -82,12 +83,12 @@ function drawWatermark(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  info: { userName: string; userPosition: string; latitude: number; longitude: number; captureType: CaptureType },
+  info: { userName: string; userPosition: string; latitude: number; longitude: number; captureType: CaptureType; locationName?: string },
 ) {
   const now = new Date();
   const dateStr = formatDate(now);
   const timeStr = formatTime(now);
-  const locationStr = `${info.latitude.toFixed(6)}, ${info.longitude.toFixed(6)}`;
+  const locationStr = info.locationName || 'Lokasi terdekat belum ditemukan';
   const captureMeta = getCaptureMeta(info.captureType);
 
   // ---- TOP STATUS BANNER (positioned at top to avoid face overlap) ----
@@ -128,14 +129,16 @@ function drawWatermark(
 
   // ---- BOTTOM INFO PANEL (positioned at bottom-left to avoid face overlap) ----
   const scale = Math.max(width / 960, 0.7);
-  const fontSize = Math.round(20 * scale);
-  const fontSizeLg = Math.round(24 * scale);
+  const fontSize = Math.round(22 * scale);
+  const fontSizeLg = Math.round(28 * scale);
   const fontSizeBrand = Math.round(22 * scale);
   const padding = Math.round(20 * scale);
-  const lineHeight = Math.round(32 * scale);
-  const lines = 6;
+  const lineHeight = Math.round(36 * scale);
+  ctx.font = `${fontSize}px Arial, sans-serif`;
+  const locationLines = wrapText(ctx, `[Lokasi] ${locationStr}`, Math.min(Math.round(620 * scale), width - 20) - padding * 2);
+  const lines = 5 + locationLines.length;
   const boxHeight = lineHeight * lines + padding * 2;
-  const boxWidth = Math.min(Math.round(520 * scale), width - 20);
+  const boxWidth = Math.min(Math.round(620 * scale), width - 20);
 
   const x = 10;
   const y = height - boxHeight - 10;
@@ -177,8 +180,10 @@ function drawWatermark(
   // Location
   ctx.font = `${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#e5e7eb';
-  ctx.fillText(`[Lokasi] ${locationStr}`, tx, ty);
-  ty += lineHeight;
+  for (const line of locationLines) {
+    ctx.fillText(line, tx, ty);
+    ty += lineHeight;
+  }
 
   // User name
   ctx.font = `bold ${fontSize}px Arial, sans-serif`;
@@ -198,6 +203,31 @@ function drawWatermark(
   ctx.fillText('Rumah BUMN Makassar', tx, ty);
 }
 
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const word of words) {
+    const trialLine = currentLine ? `${currentLine} ${word}` : word;
+    if (ctx.measureText(trialLine).width <= maxWidth) {
+      currentLine = trialLine;
+      continue;
+    }
+
+    if (currentLine) {
+      lines.push(currentLine);
+    }
+    currentLine = word;
+  }
+
+  if (currentLine) {
+    lines.push(currentLine);
+  }
+
+  return lines.slice(0, 2);
+}
+
 export function CameraCapture({
   onCapture,
   onCancel,
@@ -215,6 +245,7 @@ export function CameraCapture({
   const [error, setError] = useState<string | null>(null);
   const [cameraStarted, setCameraStarted] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [locationName, setLocationName] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
   const [switchingCamera, setSwitchingCamera] = useState(false);
   const [streamVersion, setStreamVersion] = useState(0);
@@ -254,6 +285,25 @@ export function CameraCapture({
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, [cameraStarted, capturedImage]);
+
+  // Resolve human readable location name from coordinates (best-effort)
+  useEffect(() => {
+    let cancelled = false;
+    if (latitude && longitude) {
+      void (async () => {
+        try {
+          const name = await reverseGeocode(latitude, longitude);
+          if (!cancelled) setLocationName(name);
+        } catch {
+          if (!cancelled) setLocationName(null);
+        }
+      })();
+    } else {
+      setLocationName(null);
+    }
+
+    return () => { cancelled = true };
+  }, [latitude, longitude]);
 
   // Assign stream to video element AFTER it's mounted via useEffect
   useEffect(() => {
@@ -388,6 +438,7 @@ export function CameraCapture({
       userPosition,
       latitude,
       longitude,
+      locationName: locationName ?? undefined,
       captureType: attendanceType,
     });
 
@@ -404,7 +455,7 @@ export function CameraCapture({
       'image/jpeg',
       0.9,
     );
-  }, [attendanceType, facingMode, latitude, longitude, stopCameraStream, userName, userPosition]);
+  }, [attendanceType, facingMode, latitude, locationName, longitude, stopCameraStream, userName, userPosition]);
 
   const retake = useCallback(async () => {
     setCapturedImage(null);
@@ -457,7 +508,7 @@ export function CameraCapture({
       )}
 
       {cameraStarted && !capturedImage && (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-4xl">
           <div className="relative overflow-hidden rounded-lg bg-black">
             <video
               key={`${facingMode}-${streamVersion}`}
@@ -486,12 +537,12 @@ export function CameraCapture({
                 {facingMode === 'user' ? 'Belakang' : 'Depan'}
               </Button>
             </div>
-            <div className="absolute bottom-2 left-2 max-w-[75%] rounded-lg bg-black/70 px-4 py-3 text-[13px] leading-relaxed text-white pointer-events-none select-none">
-              <p className="text-sm font-bold">{formatDate(currentTime)}</p>
+            <div className="absolute bottom-3 left-3 max-w-[82%] rounded-xl bg-black/72 px-4 py-3 text-sm leading-relaxed text-white shadow-lg pointer-events-none select-none sm:px-5 sm:py-4 sm:text-base">
+              <p className="text-base font-bold sm:text-lg">{formatDate(currentTime)}</p>
               <p className="font-bold text-yellow-300">[Waktu] {formatTime(currentTime)}</p>
-              <p className="text-gray-300">[Lokasi] {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
+              <p className="text-slate-200">[Lokasi] {locationName || 'Mencari nama lokasi terdekat...'}</p>
               <p className="font-bold text-white">[Nama] {userName || '-'}</p>
-              <p className="text-gray-300">- {userPosition || '-'}</p>
+              <p className="text-slate-200">- {userPosition || '-'}</p>
               <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
             </div>
           </div>
@@ -511,10 +562,10 @@ export function CameraCapture({
       )}
 
       {capturedImage && (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-4xl">
           <div className="overflow-hidden rounded-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capturedImage} alt="Captured" className="w-full" />
+            <img src={capturedImage} alt="Captured" className="w-full h-auto object-contain max-h-[82vh] rounded-lg bg-black" />
           </div>
           <div className="mt-4 flex justify-center gap-3">
             <Button variant="outline" onClick={retake}>

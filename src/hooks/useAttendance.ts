@@ -6,8 +6,8 @@ import { getTodayDateString } from '@/utils/date-formatter';
 import type { Attendance, AttendanceStats } from '@/types/database';
 
 // Selective columns for attendance queries (avoid SELECT *)
-const ATTENDANCE_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,check_in_latitude,check_in_longitude,check_out_latitude,check_out_longitude,status,created_at';
-const ATTENDANCE_TODAY_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,status,created_at';
+const ATTENDANCE_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,check_in_photo,check_out_photo,check_in_latitude,check_in_longitude,check_out_latitude,check_out_longitude,status,is_late,late_minutes,auto_marked,marked_at,created_at';
+const ATTENDANCE_TODAY_COLUMNS = 'id,user_id,date,check_in_time,check_out_time,status,is_late,late_minutes,auto_marked,marked_at,created_at';
 
 export function useAttendance(userId?: string) {
   const [todayAttendance, setTodayAttendance] = useState<Attendance | null>(null);

@@ -80,6 +80,37 @@ CREATE INDEX IF NOT EXISTS idx_leave_requests_user_id ON public.leave_requests(u
 CREATE INDEX IF NOT EXISTS idx_leave_requests_status ON public.leave_requests(status);
 CREATE INDEX IF NOT EXISTS idx_leave_requests_dates ON public.leave_requests(start_date, end_date);
 
+-- 4. HOLIDAYS TABLE
+CREATE TABLE IF NOT EXISTS public.holidays (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  date DATE NOT NULL UNIQUE,
+  note TEXT,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by UUID REFERENCES public.profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Index
+CREATE INDEX IF NOT EXISTS idx_holidays_date ON public.holidays(date);
+
+-- Allow everyone to read holidays (so UI can check for libur)
+CREATE POLICY "holidays_select_public" ON public.holidays
+  FOR SELECT USING (true);
+
+-- Only admins or pimpinan can insert/update/delete holidays
+CREATE POLICY "holidays_manage_admin" ON public.holidays
+  FOR ALL USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role IN ('administrator_sistem', 'pimpinan_sistem')
+    )
+  ) WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role IN ('administrator_sistem', 'pimpinan_sistem')
+    )
+  );
+
 -- ============================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================
@@ -88,6 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_leave_requests_dates ON public.leave_requests(sta
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendances ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.holidays ENABLE ROW LEVEL SECURITY;
 
 -- PROFILES POLICIES
 -- Users can read all profiles (for display purposes)
@@ -235,6 +267,11 @@ CREATE TRIGGER set_attendances_updated_at
 CREATE TRIGGER set_leave_requests_updated_at
   BEFORE UPDATE ON public.leave_requests
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- Add lateness columns to attendances
+ALTER TABLE public.attendances
+  ADD COLUMN IF NOT EXISTS is_late BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
 
 -- ============================================
 -- SEED DATA: Create admin user (optional)

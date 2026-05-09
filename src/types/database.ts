@@ -52,6 +52,8 @@ export interface Attendance {
   check_out_longitude: number | null;
   check_out_photo: string | null;
   status: AttendanceStatus;
+  is_late?: boolean | null;
+  late_minutes?: number | null;
   auto_marked: boolean | null;
   marked_at: string | null;
   created_at: string;

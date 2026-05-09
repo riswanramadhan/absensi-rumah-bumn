@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { isWeekendDate } from '@/utils/attendance-rules';
 
 // Auto-mark absent users who didn't check in today
 // This endpoint should be called by a cron job daily (e.g., at 23:59 WITA)
@@ -31,12 +32,27 @@ export async function POST(request: NextRequest) {
     const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
     const today = wita.toISOString().split('T')[0];
 
-    // Skip weekends (Saturday = 6, Sunday = 0)
-    const dayOfWeek = wita.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) {
+    // Skip weekends
+    if (isWeekendDate(today)) {
       return NextResponse.json({
         success: true,
         message: 'Skipped - weekend',
+        date: today,
+      });
+    }
+
+    // Skip active holidays
+    const { data: holiday } = await supabase
+      .from('holidays')
+      .select('date,note,active')
+      .eq('date', today)
+      .eq('active', true)
+      .maybeSingle();
+
+    if (holiday) {
+      return NextResponse.json({
+        success: true,
+        message: holiday.note ? `Skipped - holiday: ${holiday.note}` : 'Skipped - holiday',
         date: today,
       });
     }

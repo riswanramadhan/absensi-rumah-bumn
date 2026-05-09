@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { calculateDistance } from '@/utils/gps-validator';
 import { OFFICE_CONFIG, TESTING_MODE } from '@/lib/constants';
 import { getTodayDateString } from '@/utils/date-formatter';
+import { getAttendanceBlockReason } from '@/utils/attendance-rules';
 
 const OFFICE_LATITUDE = OFFICE_CONFIG.latitude;
 const OFFICE_LONGITUDE = OFFICE_CONFIG.longitude;
@@ -51,6 +52,18 @@ export async function POST(request: NextRequest) {
 
     // Check approved leaves that affect attendance on the same day.
     const today = getTodayDateString();
+    const { data: holiday } = await supabase
+      .from('holidays')
+      .select('date,note,active')
+      .eq('date', today)
+      .eq('active', true)
+      .maybeSingle();
+
+    const blockedReason = getAttendanceBlockReason({ date: today, holiday });
+    if (blockedReason) {
+      return NextResponse.json({ error: blockedReason }, { status: 400 });
+    }
+
     const { data: blockingLeaves } = await supabase
       .from('leave_requests')
       .select('type, request_mode, start_time, end_time')

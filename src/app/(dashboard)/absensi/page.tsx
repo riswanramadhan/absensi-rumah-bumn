@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useAttendance } from '@/hooks/useAttendance';
@@ -7,13 +8,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LogIn, LogOut, CheckCircle2, Clock, Sparkles } from 'lucide-react';
-import { formatTimeShort } from '@/utils/date-formatter';
+import { formatTimeShort, getTodayDateString } from '@/utils/date-formatter';
 import { getDailyMessage } from '@/utils/gen-z-messages';
+import { AttendanceHoliday, formatLateDuration, getAttendanceBlockReason } from '@/utils/attendance-rules';
 
 export default function AbsensiPage() {
   const router = useRouter();
   const { profile, loading: authLoading } = useAuth();
   const { todayAttendance, loading } = useAttendance(profile?.id);
+  const [holiday, setHoliday] = useState<AttendanceHoliday | null>(null);
+  const [holidayLoading, setHolidayLoading] = useState(true);
 
   const attendanceStatus = todayAttendance?.status;
   const isLeaveLocked = attendanceStatus === 'izin' || attendanceStatus === 'sakit';
@@ -21,8 +25,41 @@ export default function AbsensiPage() {
   const hasCheckedOut = !!todayAttendance?.check_out_time;
   const isComplete = hasCheckedIn && hasCheckedOut;
   const isPimpinan = profile?.role === 'pimpinan_sistem';
+  const todayDate = getTodayDateString();
+  const blockReason = useMemo(
+    () => getAttendanceBlockReason({ date: todayDate, holiday }),
+    [holiday, todayDate]
+  );
+  const attendanceDisabled = !!blockReason;
 
-  if (authLoading || loading) {
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadHoliday = async () => {
+      try {
+        const response = await fetch(`/api/holidays?date=${encodeURIComponent(todayDate)}`);
+        const result = await response.json();
+        if (!cancelled) {
+          setHoliday(result.holiday ?? null);
+        }
+      } catch {
+        if (!cancelled) {
+          setHoliday(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setHolidayLoading(false);
+        }
+      }
+    };
+
+    void loadHoliday();
+    return () => {
+      cancelled = true;
+    };
+  }, [todayDate]);
+
+  if (authLoading || loading || holidayLoading) {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Absensi</h1>
@@ -55,12 +92,21 @@ export default function AbsensiPage() {
           <p className="text-sm text-muted-foreground sm:text-base">Pilih jenis absensi yang ingin dilakukan</p>
         </div>
         {isLeaveLocked && <Badge variant="secondary">Status hari ini: {attendanceStatus}</Badge>}
-        {!isLeaveLocked && isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
+        {attendanceDisabled && <Badge variant="outline">Absensi Ditutup</Badge>}
+        {!attendanceDisabled && !isLeaveLocked && isComplete && <Badge variant="success" className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Lengkap</Badge>}
         {!isLeaveLocked && hasCheckedIn && !hasCheckedOut && <Badge variant="warning">Sudah Check-in</Badge>}
-        {!isLeaveLocked && !hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
+        {!attendanceDisabled && !isLeaveLocked && !hasCheckedIn && <Badge variant="destructive">Belum Absensi</Badge>}
       </div>
 
       {/* Status info bar */}
+      {attendanceDisabled && (
+        <Card className="border-l-4 border-l-slate-500 bg-slate-50">
+          <CardContent className="py-3 text-sm text-slate-700">
+            {blockReason}
+          </CardContent>
+        </Card>
+      )}
+
       {isLeaveLocked && (
         <Card className="border-l-4 border-l-amber-500 bg-amber-50">
           <CardContent className="py-3 text-sm text-amber-800">
@@ -84,13 +130,19 @@ export default function AbsensiPage() {
                   <strong>{formatTimeShort(todayAttendance?.check_out_time)}</strong>
                 </span>
               )}
+              {todayAttendance?.is_late !== null && todayAttendance?.is_late !== undefined && (
+                <span>
+                  <span className="text-muted-foreground">Status:</span>{' '}
+                  <strong>{todayAttendance.is_late ? `Terlambat ${formatLateDuration(todayAttendance.late_minutes || 0)}` : 'Tepat waktu'}</strong>
+                </span>
+              )}
             </div>
           </CardContent>
         </Card>
       )}
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <Card className={`transition-all ${hasCheckedIn || isLeaveLocked ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-primary'}`}>
+        <Card className={`transition-all ${hasCheckedIn || isLeaveLocked || attendanceDisabled ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-primary'}`}>
           <CardHeader>
             <div className={`mx-auto rounded-full p-4 ${hasCheckedIn ? 'bg-green-100' : 'bg-green-50'}`}>
               {hasCheckedIn ? (
@@ -107,23 +159,27 @@ export default function AbsensiPage() {
                 ? `Sudah check-in pukul ${formatTimeShort(todayAttendance?.check_in_time)}`
                 : isLeaveLocked
                   ? `Hari ini tercatat ${attendanceStatus}. Check-in dinonaktifkan.`
-                : 'Lakukan absensi masuk dengan verifikasi lokasi dan foto'}
+                  : attendanceDisabled
+                    ? blockReason
+                    : 'Lakukan absensi masuk dengan verifikasi lokasi dan foto'}
             </p>
             <Button
               className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
-              disabled={hasCheckedIn || isLeaveLocked}
+              disabled={hasCheckedIn || isLeaveLocked || attendanceDisabled}
               onClick={() => router.push('/absensi/check-in')}
             >
               {hasCheckedIn
                 ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-in</>
                 : isLeaveLocked
                   ? 'Tidak Tersedia'
+                  : attendanceDisabled
+                  ? 'Tidak Tersedia'
                   : 'Mulai Check-in'}
             </Button>
           </CardContent>
         </Card>
 
-        <Card className={`transition-all ${!hasCheckedIn || hasCheckedOut || isLeaveLocked ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-secondary'}`}>
+        <Card className={`transition-all ${!hasCheckedIn || hasCheckedOut || isLeaveLocked || attendanceDisabled ? 'opacity-60' : 'cursor-pointer hover:shadow-lg hover:border-secondary'}`}>
           <CardHeader>
             <div className={`mx-auto rounded-full p-4 ${hasCheckedOut ? 'bg-green-100' : 'bg-blue-50'}`}>
               {hasCheckedOut ? (
@@ -140,6 +196,8 @@ export default function AbsensiPage() {
                 ? `Sudah check-out pukul ${formatTimeShort(todayAttendance?.check_out_time)}`
                 : isLeaveLocked
                   ? `Hari ini tercatat ${attendanceStatus}. Check-out dinonaktifkan.`
+                : attendanceDisabled
+                  ? blockReason
                 : !hasCheckedIn
                   ? 'Check-in terlebih dahulu sebelum check-out'
                   : 'Lakukan absensi keluar dengan verifikasi lokasi dan foto'}
@@ -147,13 +205,15 @@ export default function AbsensiPage() {
             <Button
               variant="secondary"
               className="w-full min-h-[48px] active:scale-[0.98] transition-transform"
-              disabled={!hasCheckedIn || hasCheckedOut || isLeaveLocked}
+              disabled={!hasCheckedIn || hasCheckedOut || isLeaveLocked || attendanceDisabled}
               onClick={() => router.push('/absensi/check-out')}
             >
               {hasCheckedOut
                 ? <><CheckCircle2 className="mr-2 h-4 w-4" /> Sudah Check-out</>
                 : isLeaveLocked
                   ? 'Tidak Tersedia'
+                  : attendanceDisabled
+                    ? 'Tidak Tersedia'
                   : !hasCheckedIn
                     ? 'Check-in Dulu'
                     : 'Mulai Check-out'}

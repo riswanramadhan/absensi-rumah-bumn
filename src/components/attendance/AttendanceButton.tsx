@@ -13,6 +13,7 @@ import { CheckCircle2, ArrowLeft, Sparkles, Clock as ClockIcon } from 'lucide-re
 import { useRouter } from 'next/navigation';
 import { formatTimeShort } from '@/utils/date-formatter';
 import { generateGenZMessage } from '@/utils/gen-z-messages';
+import { formatLateDuration } from '@/utils/attendance-rules';
 
 interface AttendanceButtonProps {
   type: 'check-in' | 'check-out';
@@ -86,11 +87,26 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
 
       // Show success
       setStep('success');
-      toast({
-        title: 'Berhasil!',
-        description: generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out'),
-        variant: 'success' as 'default',
-      });
+      // Show success and lateness if provided by server
+      if (type === 'check-in' && result.is_late) {
+        toast({
+          title: 'Terlambat',
+          description: `Anda terlambat ${result.late_duration_text || formatLateDuration(result.late_minutes || 0)}.`,
+          variant: 'destructive',
+        });
+      } else if (type === 'check-in') {
+        toast({
+          title: 'Tepat Waktu',
+          description: 'Check-in Anda tercatat tepat waktu.',
+          variant: 'success' as 'default',
+        });
+      } else {
+        toast({
+          title: 'Berhasil!',
+          description: generateGenZMessage(type === 'check-in' ? 'check_in' : 'check_out'),
+          variant: 'success' as 'default',
+        });
+      }
 
       // Refetch actual data from server in background
       refetchAll();

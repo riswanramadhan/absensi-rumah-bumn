@@ -13,6 +13,7 @@ import { formatDateTable, formatTimeShort, getMonthName } from '@/utils/date-for
 import { PageLoading } from '@/components/shared/LoadingSpinner';
 import { History, Camera, Download, X, ImageIcon } from 'lucide-react';
 import type { Attendance } from '@/types/database';
+import { formatLateDuration } from '@/utils/attendance-rules';
 
 export default function RiwayatPage() {
   const { profile } = useAuth();
@@ -160,6 +161,7 @@ export default function RiwayatPage() {
                       <TableHead>Foto Masuk</TableHead>
                       <TableHead>Foto Pulang</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Ketepatan</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -175,6 +177,15 @@ export default function RiwayatPage() {
                           <PhotoThumbnail url={att.check_out_photo} label={`Check-out ${formatDateTable(att.date)}`} />
                         </TableCell>
                         <TableCell>{statusBadge(att.status)}</TableCell>
+                        <TableCell>
+                          {att.status === 'hadir' ? (
+                            <Badge variant={att.is_late ? 'destructive' : 'success'}>
+                              {att.is_late ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}` : 'Tepat waktu'}
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">-</span>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -199,6 +210,16 @@ export default function RiwayatPage() {
                         <p className="font-medium">{formatTimeShort(att.check_out_time) || '--:--'}</p>
                       </div>
                     </div>
+                    <div className="text-sm">
+                      <span className="text-xs text-muted-foreground">Ketepatan</span>
+                      <p className="font-medium">
+                        {att.status === 'hadir'
+                          ? att.is_late
+                            ? `Terlambat ${formatLateDuration(att.late_minutes || 0)}`
+                            : 'Tepat waktu'
+                          : '-'}
+                      </p>
+                    </div>
                     <div className="flex gap-3">
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">Masuk:</span>
@@ -219,7 +240,7 @@ export default function RiwayatPage() {
 
       {/* Photo Preview Dialog */}
       <Dialog open={!!previewPhoto} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
-        <DialogContent className="sm:max-w-lg p-0 overflow-hidden">
+        <DialogContent className="w-[min(96vw,1100px)] max-w-5xl p-0 overflow-hidden">
           <DialogHeader className="p-4 pb-0">
             <DialogTitle className="flex items-center gap-2 text-base">
               <ImageIcon className="h-4 w-4" />
@@ -232,7 +253,7 @@ export default function RiwayatPage() {
                 <img
                   src={previewPhoto.url}
                   alt={previewPhoto.label}
-                  className="max-h-[80vh] w-auto rounded-lg object-contain"
+                  className="max-h-[82vh] w-full rounded-lg object-contain"
                 />
               </div>
               <div className="flex justify-end gap-2 p-3 border-t">
