@@ -1,14 +1,1 @@
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
-Failed to compile.
-
-.next/dev/types/routes.d.ts:85:4
-Type error: Expression expected.
-
-[0m [90m 83 |[39m   }
- [90m 84 |[39m }
-[31m[1m>[22m[39m[90m 85 |[39m    [33m*[39m [33mProps[39m [36mfor[39m [33mNext[39m[33m.[39mjs [33mApp[39m [33mRouter[39m page components
- [90m    |[39m    [31m[1m^[22m[39m
- [90m 86 |[39m    [33m*[39m [33m@[39mexample
- [90m 87 |[39m    [33m*[39m [32m``[39m[32m`tsx[39m
- [90m 88 |[39m [32m   * export default function Page(props: PageProps<'/blog/[slug]'>) {[39m[0m
-Next.js build worker exited with code: 1 and signal: null

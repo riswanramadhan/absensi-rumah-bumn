@@ -8,6 +8,7 @@ import Image from 'next/image';
 import {
   LayoutDashboard,
   Clock,
+  CalendarDays,
   History,
   FileText,
   UserCircle,
@@ -47,6 +48,7 @@ const navItems: NavItem[] = [
 const adminItems: NavItem[] = [
   { href: '/admin/verifikasi', label: 'Verifikasi Absensi', icon: CheckSquare, roles: ['administrator_sistem', 'pimpinan_sistem'] },
   { href: '/admin/rekap', label: 'Rekap Data', icon: ClipboardList, roles: ['administrator_sistem', 'pimpinan_sistem'] },
+  { href: '/admin/holidays', label: 'Hari Libur', icon: CalendarDays, roles: ['administrator_sistem', 'pimpinan_sistem'] },
   { href: '/admin/izin', label: 'Kelola Izin', icon: Send, roles: ['administrator_sistem'] },
   { href: '/admin/approval', label: 'Approval Izin', icon: Shield, roles: ['pimpinan_sistem'] },
   { href: '/admin/users', label: 'Kelola Pengguna', icon: Users, roles: ['pimpinan_sistem'] },

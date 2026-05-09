@@ -25,22 +25,39 @@ async function requireManagerRole() {
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const date = request.nextUrl.searchParams.get('date');
+  const start = request.nextUrl.searchParams.get('start');
+  const end = request.nextUrl.searchParams.get('end');
 
-  if (!date) {
-    return NextResponse.json({ error: 'Tanggal wajib diisi' }, { status: 400 });
+  if (date) {
+    const { data, error } = await supabase
+      .from('holidays')
+      .select('id,date,note,active,created_by,created_at')
+      .eq('date', date)
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ holiday: data ?? null });
   }
 
-  const { data, error } = await supabase
-    .from('holidays')
-    .select('id,date,note,active,created_by,created_at')
-    .eq('date', date)
-    .maybeSingle();
+  if (start && end) {
+    const { data, error } = await supabase
+      .from('holidays')
+      .select('id,date,note,active,created_by,created_at')
+      .gte('date', start)
+      .lte('date', end)
+      .order('date', { ascending: true });
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ holidays: data ?? [] });
   }
 
-  return NextResponse.json({ holiday: data ?? null });
+  return NextResponse.json({ error: 'Tanggal wajib diisi' }, { status: 400 });
 }
 
 export async function POST(request: NextRequest) {

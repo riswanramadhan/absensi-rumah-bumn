@@ -8,11 +8,58 @@
   · optimizePackageImports
 
   Creating an optimized production build ...
-✓ Compiled successfully in 2.1min
+✓ Compiled successfully in 2.2min
   Running TypeScript ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/37) ...
+  Generating static pages using 1 worker (9/37) 
+  Generating static pages using 1 worker (18/37) 
+  Generating static pages using 1 worker (27/37) 
+✓ Generating static pages using 1 worker (37/37) in 7.7s
+  Finalizing page optimization ...
 
-  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
-  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /absensi
+├ ƒ /absensi/[type]
+├ ○ /admin/analytics
+├ ○ /admin/approval
+├ ○ /admin/izin
+├ ○ /admin/rekap
+├ ○ /admin/users
+├ ○ /admin/verifikasi
+├ ƒ /api/attendance/check-in
+├ ƒ /api/attendance/check-out
+├ ƒ /api/auth/callback
+├ ƒ /api/auth/check-username
+├ ƒ /api/auth/delete-user
+├ ƒ /api/auth/resolve-email
+├ ƒ /api/cron/auto-absent
+├ ƒ /api/cron/weekly-cleanup
+├ ƒ /api/debug/check-auth
+├ ƒ /api/debug/create-users
+├ ƒ /api/holidays
+├ ƒ /api/leave
+├ ƒ /api/leave/[id]/edit
+├ ƒ /api/location/reverse
+├ ƒ /api/notifications
+├ ƒ /api/profile/avatar
+├ ƒ /api/profile/change-password
+├ ƒ /api/profile/change-username
+├ ƒ /api/upload
+├ ○ /dashboard
+├ ○ /izin
+├ ○ /izin/pengajuan
+├ ○ /login
+├ ○ /peserta
+├ ○ /profile
+├ ○ /register
+└ ○ /riwayat
 
-  	- include was updated to add '.next/dev/types/**/*.ts'
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
 
