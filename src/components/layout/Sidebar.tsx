@@ -72,46 +72,53 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     <>
       {/* Overlay for mobile */}
       {open && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        <button
+          type="button"
+          aria-label="Tutup menu navigasi"
+          className="fixed inset-0 z-[55] cursor-default bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar */}
       <aside
+        id="app-navigation-drawer"
+        aria-label="Menu utama"
         className={cn(
-          "fixed left-0 top-0 z-50 flex h-full w-64 flex-col border-r bg-white transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full"
+          "fixed bottom-3 left-3 top-3 z-[60] flex h-auto w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-[28px] border border-white/80 bg-white/95 shadow-[0_28px_80px_rgba(15,23,42,0.28)] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:static lg:z-auto lg:h-full lg:w-64 lg:translate-x-0 lg:rounded-none lg:border-y-0 lg:border-l-0 lg:border-r-slate-200/80 lg:bg-white/88 lg:shadow-none",
+          open ? "visible translate-x-0" : "invisible -translate-x-[calc(100%+1.5rem)] lg:visible"
         )}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center gap-2 border-b px-4">
-          <Image
-            src="/logo-rumah-bumn.png"
-            alt="Rumah BUMN"
-            width={28}
-            height={28}
-            className="h-7 w-7 object-contain"
-          />
-          <div>
-            <h2 className="text-sm font-bold text-primary">Rumah BUMN</h2>
-            <p className="text-xs text-muted-foreground">Makassar</p>
+        <div className="flex min-h-20 items-center gap-3 border-b border-slate-200/70 px-5 lg:min-h-18 lg:px-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/80">
+            <Image
+              src="/logo-rumah-bumn.png"
+              alt=""
+              width={32}
+              height={32}
+              className="h-8 w-8 object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-bold tracking-[-0.01em] text-slate-900">Rumah BUMN</h2>
+            <p className="text-xs font-medium text-blue-600">Makassar</p>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="ml-auto min-h-[44px] min-w-[44px] lg:hidden"
+            className="ml-auto min-h-11 min-w-11 rounded-full bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 lg:hidden"
             onClick={onClose}
+            aria-label="Tutup menu"
           >
             <X className="h-5 w-5" />
           </Button>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-4">
+        <nav className="scrollbar-hide flex-1 overflow-y-auto p-4" aria-label="Navigasi aplikasi">
           <div className="space-y-1">
-            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
               Menu Utama
             </p>
             {filteredNavItems.map((item) => {
@@ -121,11 +128,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                   key={item.href}
                   href={item.href}
                   onClick={onClose}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 min-h-[48px]",
+                    "flex min-h-12 items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all duration-200",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
+                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_8px_22px_rgba(37,99,235,0.24)]"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.98]"
                   )}
                 >
                   <item.icon className="h-5 w-5 shrink-0" />
@@ -136,8 +144,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </div>
 
           {filteredAdminItems.length > 0 && (
-            <div className="mt-6 space-y-1">
-              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="mt-6 space-y-1 border-t border-slate-200/70 pt-5">
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                 Admin Panel
               </p>
               {filteredAdminItems.map((item) => {
@@ -147,11 +155,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                     key={item.href}
                     href={item.href}
                     onClick={onClose}
+                    aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-all duration-200 min-h-[48px]",
+                      "flex min-h-12 items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all duration-200",
                       isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_8px_22px_rgba(37,99,235,0.24)]"
+                        : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.98]"
                     )}
                   >
                     <item.icon className="h-5 w-5 shrink-0" />
@@ -165,17 +174,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* User Info at bottom */}
         {profile && (
-          <div className="border-t p-4">
-            <div className="flex items-center gap-3">
+          <div className="border-t border-slate-200/70 p-4">
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50/90 p-3">
               {profile.avatar_url ? (
                 <img
                   src={profile.avatar_url}
                   alt={profile.full_name}
                   loading="lazy"
-                  className="h-9 w-9 rounded-full object-cover"
+                  className="h-10 w-10 rounded-full object-cover ring-2 ring-white"
                 />
               ) : (
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white ring-2 ring-white">
                   {profile.full_name?.charAt(0).toUpperCase()}
                 </div>
               )}

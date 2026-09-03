@@ -35,29 +35,31 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
   };
 
   return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex flex-col items-center gap-4">
-          <div className="rounded-full bg-blue-50 p-4">
-            <MapPin className="h-8 w-8 text-primary" />
+    <Card className="overflow-hidden">
+      <CardContent className="p-5 sm:p-7">
+        <div className="flex flex-col items-center gap-5">
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_18px_38px_rgba(37,99,235,0.3)]">
+            <span className="absolute inset-1 rounded-[22px] bg-gradient-to-b from-white/20 to-transparent" aria-hidden="true" />
+            <MapPin className="relative h-9 w-9" aria-hidden="true" />
           </div>
 
-          <div className="text-center">
-            <h3 className="text-lg font-semibold">Verifikasi Lokasi</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <div className="max-w-sm text-center">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">Langkah 1 dari 2</p>
+            <h3 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Verifikasi Lokasi</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
               Pastikan Anda berada di area Rumah BUMN Makassar (radius {OFFICE_LOCATION.radius}m)
             </p>
           </div>
 
           {TESTING_MODE && (
-            <Badge variant="outline" className="border-amber-500 text-amber-600 gap-1.5">
+            <Badge variant="outline" className="gap-1.5 border-amber-300 bg-amber-50 px-3 py-1 text-amber-700">
               <FlaskConical className="h-3 w-3" />
               Testing Mode — GPS validation bypassed
             </Badge>
           )}
 
           {position && (
-            <div className="w-full rounded-lg bg-muted p-3 text-sm">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 text-sm">
               <div className="flex items-center gap-2">
                 {isValid ? (
                   <CheckCircle2 className="h-4 w-4 text-green-500" />
@@ -79,7 +81,7 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
           )}
 
           {error && (
-            <div className="w-full rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <div className="w-full rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-5 text-red-700" role="alert">
               <p>{error}</p>
               {isIOSSafari && (
                 <p className="mt-2 text-xs text-red-700">
@@ -89,7 +91,7 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
             </div>
           )}
 
-          <Button onClick={handleCheck} disabled={loading} className="w-full">
+          <Button onClick={handleCheck} disabled={loading} className="h-12 w-full rounded-2xl">
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -102,6 +104,9 @@ export function LocationChecker({ onLocationValid, onError }: LocationCheckerPro
               </>
             )}
           </Button>
+          <p className="-mt-1 text-center text-[11px] leading-4 text-slate-400">
+            Lokasi hanya digunakan untuk memvalidasi area absensi.
+          </p>
         </div>
       </CardContent>
     </Card>

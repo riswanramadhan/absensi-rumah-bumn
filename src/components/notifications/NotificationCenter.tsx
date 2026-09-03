@@ -127,10 +127,13 @@ export function NotificationCenter({ userId, role }: NotificationCenterProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className="relative rounded-full bg-white/55 text-slate-600 hover:bg-white hover:text-slate-900"
           onClick={() => setOpen(!open)}
+          aria-label={unreadCount > 0 ? `Buka notifikasi, ${unreadCount} belum dibaca` : 'Buka notifikasi'}
+          aria-expanded={open}
+          aria-controls="notification-panel"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white animate-pulse">
               {unreadCount > 9 ? '9+' : unreadCount}
@@ -139,20 +142,23 @@ export function NotificationCenter({ userId, role }: NotificationCenterProps) {
         </Button>
 
         {open && (
-          <div className="absolute right-0 top-12 z-50 w-80 rounded-xl border bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b px-4 py-3">
+          <div
+            id="notification-panel"
+            className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[70] w-auto overflow-hidden rounded-[22px] border border-white/80 bg-white/95 shadow-[0_24px_70px_rgba(15,23,42,0.22)] backdrop-blur-2xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80"
+          >
+            <div className="flex min-h-14 items-center justify-between border-b border-slate-200/70 px-4 py-3">
               <h3 className="text-sm font-semibold">Notifikasi</h3>
               {unreadCount > 0 && (
                 <button
                   onClick={() => markAsRead()}
-                  className="flex items-center gap-1 text-xs text-primary hover:underline"
+                  className="flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary hover:bg-blue-50"
                 >
                   <CheckCheck className="h-3 w-3" />
                   Tandai semua dibaca
                 </button>
               )}
             </div>
-            <div className="max-h-80 overflow-y-auto">
+            <div className="max-h-[min(20rem,calc(100dvh-8rem))] overflow-y-auto overscroll-contain">
               {notifications.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
                   Belum ada notifikasi
@@ -163,7 +169,7 @@ export function NotificationCenter({ userId, role }: NotificationCenterProps) {
                     key={notif.id}
                     onClick={() => handleNotifClick(notif)}
                     className={cn(
-                      'flex w-full items-start gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-gray-50 last:border-0',
+                      'flex min-h-16 w-full items-start gap-3 border-b border-slate-100 px-4 py-3 text-left transition-colors hover:bg-slate-50 last:border-0',
                       !notif.is_read && 'bg-blue-50/50'
                     )}
                   >

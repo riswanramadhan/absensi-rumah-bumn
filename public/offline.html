@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>Offline · Absensi RB</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+        color: #0f172a;
+        background: radial-gradient(circle at top left, #dbeafe, transparent 55%), #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      main {
+        width: min(100%, 380px);
+        padding: 28px;
+        text-align: center;
+        border: 1px solid rgba(255,255,255,.9);
+        border-radius: 28px;
+        background: rgba(255,255,255,.92);
+        box-shadow: 0 24px 70px rgba(15,23,42,.12);
+      }
+      img { width: 58px; height: 58px; object-fit: contain; }
+      .status {
+        width: 52px;
+        height: 52px;
+        margin: 18px auto;
+        display: grid;
+        place-items: center;
+        border-radius: 18px;
+        color: #475569;
+        background: #f1f5f9;
+        font-size: 24px;
+      }
+      h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+      p { margin: 10px 0 0; color: #64748b; font-size: 14px; line-height: 1.6; }
+      button {
+        width: 100%; min-height: 48px; margin-top: 24px; border: 0; border-radius: 16px;
+        color: white; background: #2563eb; font: inherit; font-weight: 700;
+        box-shadow: 0 10px 24px rgba(37,99,235,.22); cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/logo-rumah-bumn.png" alt="Rumah BUMN Makassar" />
+      <div class="status" aria-hidden="true">⌁</div>
+      <h1>Anda sedang offline</h1>
+      <p>Sambungkan kembali internet untuk memverifikasi lokasi, membuka kamera, dan mengirim absensi.</p>
+      <button type="button" onclick="location.reload()">Coba lagi</button>
+    </main>
+  </body>
+</html>

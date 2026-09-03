@@ -1,16 +1,56 @@
 {
   "name": "Sistem Absensi Digital - Rumah BUMN Makassar",
   "short_name": "Absensi RB",
+  "description": "Aplikasi absensi digital Rumah BUMN Makassar dengan verifikasi lokasi dan foto.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "lang": "id-ID",
+  "dir": "ltr",
+  "background_color": "#f7f9fc",
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "/logo-rumah-bumn.png",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Mulai Absensi",
+      "short_name": "Absensi",
+      "url": "/absensi",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Riwayat Absensi",
+      "short_name": "Riwayat",
+      "url": "/riwayat",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ajukan Izin",
+      "short_name": "Izin",
+      "url": "/izin/pengajuan",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "prefer_related_applications": false
 }

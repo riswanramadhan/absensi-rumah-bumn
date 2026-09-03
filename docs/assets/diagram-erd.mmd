@@ -1,0 +1,61 @@
+erDiagram
+  AUTH_USERS ||--|| PROFILES : owns
+  PROFILES ||--o{ ATTENDANCES : records
+  PROFILES ||--o{ LEAVE_REQUESTS : submits
+  PROFILES ||--o{ NOTIFICATIONS : receives
+  PROFILES ||--o{ HOLIDAYS : creates
+  PROFILES ||--o{ LEAVE_REQUESTS : reviews
+
+  PROFILES {
+    uuid id PK
+    text username
+    text full_name
+    text role
+    text division
+    text position
+    text avatar_url
+    timestamptz created_at
+  }
+
+  ATTENDANCES {
+    uuid id PK
+    uuid user_id FK
+    date date
+    timestamptz check_in_time
+    timestamptz check_out_time
+    text check_in_photo
+    text check_out_photo
+    text status
+    boolean is_late
+    integer late_minutes
+  }
+
+  LEAVE_REQUESTS {
+    uuid id PK
+    uuid user_id FK
+    text type
+    text request_mode
+    date start_date
+    date end_date
+    time start_time
+    time end_time
+    text status
+    text attachment_url
+    double proof_latitude
+    double proof_longitude
+  }
+
+  NOTIFICATIONS {
+    uuid id PK
+    uuid user_id FK
+    text type
+    text title
+    boolean is_read
+  }
+
+  HOLIDAYS {
+    uuid id PK
+    date date
+    text note
+    boolean active
+  }

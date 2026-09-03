@@ -126,7 +126,7 @@ async function createSchema() {
         address TEXT,
         division TEXT NOT NULL DEFAULT 'General',
         position TEXT NOT NULL DEFAULT 'Peserta Magang',
-        role TEXT NOT NULL DEFAULT 'peserta_magang' CHECK (role IN ('peserta_magang', 'administrator_sistem')),
+        role TEXT NOT NULL DEFAULT 'peserta_magang' CHECK (role IN ('peserta_magang', 'administrator_sistem', 'pimpinan_sistem')),
         avatar_url TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -98,8 +98,10 @@ export function NotificationBanner({
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={cn(
-        'fixed top-4 right-4 z-[100] w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border shadow-lg transition-all duration-300 ease-out',
+        'fixed right-4 top-[calc(env(safe-area-inset-top)+1rem)] z-[100] w-[380px] max-w-[calc(100vw-2rem)] rounded-[22px] border shadow-[0_20px_55px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-all duration-300 ease-out',
         config.bg,
         config.border,
         visible && !exiting ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
@@ -123,7 +125,8 @@ export function NotificationBanner({
         </div>
         <button
           onClick={handleClose}
-          className="rounded-full p-1 text-gray-400 hover:bg-white/60 hover:text-gray-600 transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/60 hover:text-gray-600"
+          aria-label="Tutup notifikasi"
         >
           <X className="h-4 w-4" />
         </button>

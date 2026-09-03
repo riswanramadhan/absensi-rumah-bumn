@@ -11,16 +11,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Menu, LogOut, User } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import Image from 'next/image';
 
-interface NavbarProps {
-  onToggleSidebar: () => void;
-}
-
-export function Navbar({ onToggleSidebar }: NavbarProps) {
+export function Navbar() {
   const { profile, signOut } = useAuth();
   const router = useRouter();
 
@@ -37,62 +33,73 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
     .slice(0, 2) || 'U';
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-white px-4 lg:px-6 shadow-sm">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="lg:hidden min-h-[44px] min-w-[44px]"
-        onClick={onToggleSidebar}
-      >
-        <Menu className="h-6 w-6" />
-      </Button>
+    <header className="ios-topbar sticky top-0 z-30 flex min-h-16 items-center gap-3 px-4 py-2 sm:px-6 lg:min-h-[72px] lg:px-8">
+      <a href="#main-content" className="skip-link">
+        Lewati ke konten utama
+      </a>
 
-      <div className="flex items-center gap-2">
-        <Image
-          src="/logo-rumah-bumn.png"
-          alt="Rumah BUMN Makassar"
-          width={32}
-          height={32}
-          className="h-8 w-8 object-contain"
-        />
-        <h1 className="hidden text-lg font-bold text-primary sm:block">
-          Rumah BUMN Makassar
-        </h1>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-white/80 bg-white/90 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+          <Image
+            src="/logo-rumah-bumn.png"
+            alt=""
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 object-contain"
+          />
+        </div>
+        <div className="min-w-0 leading-tight">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 sm:text-[11px]">
+            Sistem Absensi
+          </p>
+          <h1 className="truncate text-[15px] font-bold tracking-[-0.02em] text-slate-900 sm:text-base">
+            Rumah BUMN Makassar
+          </h1>
+        </div>
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
-        {/* Notification Center */}
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <NotificationCenter userId={profile?.id} role={profile?.role} />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-              <Avatar className="h-10 w-10">
+            <Button
+              variant="ghost"
+              className="relative h-11 w-11 rounded-full border border-white/80 bg-white/70 p-0 shadow-[0_5px_18px_rgba(15,23,42,0.08)] hover:bg-white"
+              aria-label="Buka menu profil"
+            >
+              <Avatar className="h-9 w-9 ring-2 ring-white">
                 {profile?.avatar_url && (
                   <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
                 )}
-                <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-xs font-semibold text-white">
                   {initials}
                 </AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="end" forceMount>
+          <DropdownMenuContent
+            className="w-64 rounded-2xl border-white/70 bg-white/95 p-2 shadow-[0_20px_60px_rgba(15,23,42,0.18)] backdrop-blur-xl"
+            align="end"
+            sideOffset={8}
+            forceMount
+          >
             <DropdownMenuLabel className="font-normal">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{profile?.full_name}</p>
-                <p className="text-xs leading-none text-muted-foreground">
+              <div className="flex flex-col space-y-1 px-1 py-1">
+                <p className="truncate text-sm font-semibold leading-none">{profile?.full_name}</p>
+                <p className="truncate text-xs leading-none text-muted-foreground">
                   {profile?.division} - {profile?.position}
                 </p>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push('/profile')}>
+            <DropdownMenuItem className="min-h-11 rounded-xl px-3" onClick={() => router.push('/profile')}>
               <User className="mr-2 h-4 w-4" />
               Profil Saya
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleSignOut} className="text-red-600">
+            <DropdownMenuItem onClick={handleSignOut} className="min-h-11 rounded-xl px-3 text-red-600 focus:bg-red-50 focus:text-red-700">
               <LogOut className="mr-2 h-4 w-4" />
               Keluar
             </DropdownMenuItem>

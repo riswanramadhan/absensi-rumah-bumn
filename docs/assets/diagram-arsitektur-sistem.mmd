@@ -1,0 +1,14 @@
+flowchart LR
+  User[Pengguna Browser] --> Next[Next.js App Router]
+  Next --> ClientUI[React Components + Hooks]
+  ClientUI --> Geo[Browser Geolocation API]
+  ClientUI --> Camera[MediaDevices Camera + Canvas Watermark]
+  ClientUI --> API[Next.js Route Handlers]
+  API --> Auth[Supabase Auth]
+  API --> DB[(Supabase PostgreSQL)]
+  API --> Storage[(Supabase Storage)]
+  API --> Nominatim[Nominatim Reverse Geocode]
+  VercelCron[Vercel Cron] --> CronAPI[Auto Absent + Weekly Cleanup]
+  CronAPI --> DB
+  CronAPI --> Storage
+

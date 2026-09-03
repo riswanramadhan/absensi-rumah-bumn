@@ -475,32 +475,35 @@ export function CameraCapture({
   }, [onCancel, stopCameraStream]);
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-5">
       {error && (
-        <div className="w-full rounded-lg bg-red-50 p-4 text-sm text-red-600">
+        <div className="w-full rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-5 text-red-700" role="alert">
           {error}
         </div>
       )}
 
       {!cameraStarted && !capturedImage && (
-        <div className="flex flex-col items-center gap-4 py-8">
-          <Camera className="h-16 w-16 text-muted-foreground" />
-          <p className="text-center text-sm text-muted-foreground">
+        <div className="flex w-full flex-col items-center gap-5 py-5 sm:py-8">
+          <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 text-white shadow-[0_20px_45px_rgba(37,99,235,0.34),inset_0_2px_3px_rgba(255,255,255,0.5)]">
+            <span className="absolute inset-2 rounded-full bg-gradient-to-b from-white/25 to-transparent" aria-hidden="true" />
+            <Camera className="relative h-10 w-10" aria-hidden="true" />
+          </div>
+          <p className="max-w-sm text-center text-sm leading-6 text-slate-500">
             Klik tombol di bawah untuk membuka kamera dan mengambil {previewActionLabel}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-500">
             Kamera aktif: {facingMode === 'user' ? 'Depan' : 'Belakang'}
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Button onClick={() => startCamera(facingMode)} disabled={switchingCamera}>
+          <div className="grid w-full gap-2.5 sm:grid-cols-2">
+            <Button className="h-12 rounded-2xl" onClick={() => startCamera(facingMode)} disabled={switchingCamera}>
               {switchingCamera ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
               Buka Kamera
             </Button>
-            <Button variant="outline" onClick={() => setFacingMode((prev) => (prev === 'user' ? 'environment' : 'user'))}>
+            <Button className="h-12 rounded-2xl" variant="outline" onClick={() => setFacingMode((prev) => (prev === 'user' ? 'environment' : 'user'))}>
               <FlipHorizontal2 className="mr-2 h-4 w-4" />
               Pilih {facingMode === 'user' ? 'Kamera Belakang' : 'Kamera Depan'}
             </Button>
-            <Button variant="outline" onClick={handleCancel}>
+            <Button className="h-11 rounded-2xl sm:col-span-2" variant="ghost" onClick={handleCancel}>
               Batal
             </Button>
           </div>
@@ -509,52 +512,54 @@ export function CameraCapture({
 
       {cameraStarted && !capturedImage && (
         <div className="w-full max-w-4xl">
-          <div className="relative overflow-hidden rounded-lg bg-black">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-[24px] bg-black shadow-[0_22px_55px_rgba(15,23,42,0.25)] ring-1 ring-black/10 sm:aspect-video">
             <video
               key={`${facingMode}-${streamVersion}`}
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              className="block w-full"
+              className="block h-full w-full object-contain"
               style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
             />
             <div
-              className="absolute top-3 left-1/2 -translate-x-1/2 rounded-lg px-5 py-2 text-sm font-bold text-white pointer-events-none select-none"
+              className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 select-none whitespace-nowrap rounded-full px-4 py-2 text-[10px] font-bold tracking-[0.1em] text-white shadow-lg sm:text-xs"
               style={{ backgroundColor: captureMeta.bannerColor }}
             >
               {captureMeta.label}
             </div>
-            <div className="absolute right-2 top-2">
+            <div className="absolute right-3 top-3">
               <Button
-                size="sm"
+                size="icon"
                 variant="secondary"
-                className="bg-black/60 text-white hover:bg-black/70"
+                className="h-10 w-10 rounded-full border border-white/20 bg-black/55 text-white shadow-lg backdrop-blur-md hover:bg-black/70 sm:w-auto sm:px-3"
                 onClick={toggleCamera}
                 disabled={switchingCamera}
+                aria-label={`Gunakan kamera ${facingMode === 'user' ? 'belakang' : 'depan'}`}
               >
-                {switchingCamera ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FlipHorizontal2 className="mr-2 h-4 w-4" />}
-                {facingMode === 'user' ? 'Belakang' : 'Depan'}
+                {switchingCamera ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlipHorizontal2 className="h-4 w-4" />}
+                <span className="hidden sm:inline">{facingMode === 'user' ? 'Belakang' : 'Depan'}</span>
               </Button>
             </div>
-            <div className="absolute bottom-3 left-3 max-w-[82%] rounded-xl bg-black/72 px-4 py-3 text-sm leading-relaxed text-white shadow-lg pointer-events-none select-none sm:px-5 sm:py-4 sm:text-base">
-              <p className="text-base font-bold sm:text-lg">{formatDate(currentTime)}</p>
+            <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] select-none rounded-2xl border border-white/10 bg-black/65 px-3.5 py-3 text-[10px] leading-relaxed text-white shadow-lg backdrop-blur-md sm:max-w-[82%] sm:px-5 sm:py-4 sm:text-sm">
+              <p className="text-xs font-bold sm:text-base">{formatDate(currentTime)}</p>
               <p className="font-bold text-yellow-300">[Waktu] {formatTime(currentTime)}</p>
-              <p className="text-slate-200">[Lokasi] {locationName || 'Mencari nama lokasi terdekat...'}</p>
+              <p className="line-clamp-2 text-slate-200">[Lokasi] {locationName || 'Mencari nama lokasi terdekat...'}</p>
               <p className="font-bold text-white">[Nama] {userName || '-'}</p>
               <p className="text-slate-200">- {userPosition || '-'}</p>
               <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
             </div>
           </div>
-          <div className="mt-4 flex justify-center gap-3">
+          <div className="mt-5 flex items-center justify-center gap-4">
             <Button
-              size="lg"
+              size="icon"
               onClick={takePhoto}
-              className="h-14 w-14 rounded-full"
+              className="h-[4.5rem] w-[4.5rem] rounded-full border-[5px] border-white bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 shadow-[0_16px_32px_rgba(37,99,235,0.34),inset_0_2px_2px_rgba(255,255,255,0.45)] ring-1 ring-blue-950/10"
+              aria-label="Ambil foto"
             >
-              <Camera className="h-6 w-6" />
+              <Camera className="h-7 w-7" />
             </Button>
-            <Button variant="outline" onClick={handleCancel}>
+            <Button className="rounded-2xl" variant="outline" onClick={handleCancel}>
               Batal
             </Button>
           </div>
@@ -563,16 +568,16 @@ export function CameraCapture({
 
       {capturedImage && (
         <div className="w-full max-w-4xl">
-          <div className="overflow-hidden rounded-lg">
+          <div className="overflow-hidden rounded-[24px] bg-black shadow-[0_22px_55px_rgba(15,23,42,0.22)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capturedImage} alt="Captured" className="w-full h-auto object-contain max-h-[82vh] rounded-lg bg-black" />
+            <img src={capturedImage} alt="Hasil foto absensi" className="max-h-[72dvh] h-auto w-full object-contain bg-black" />
           </div>
-          <div className="mt-4 flex justify-center gap-3">
-            <Button variant="outline" onClick={retake}>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Button className="h-12 rounded-2xl" variant="outline" onClick={retake}>
               <RotateCcw className="mr-2 h-4 w-4" />
               Ulangi
             </Button>
-            <Button onClick={confirmPhoto}>
+            <Button className="h-12 rounded-2xl" onClick={confirmPhoto}>
               <Check className="mr-2 h-4 w-4" />
               Gunakan Foto
             </Button>
