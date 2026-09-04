@@ -1,9 +1,11 @@
 "use client"
 
 import Link from 'next/link';
+import { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { useAttendance } from '@/hooks/useAttendance';
 import Image from 'next/image';
 import {
   LayoutDashboard,
@@ -59,6 +61,19 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { profile } = useAuth();
   const role = profile?.role || 'peserta_magang';
+  const { todayAttendance, loading: attendanceLoading } = useAttendance(
+    role === 'pimpinan_sistem' ? undefined : profile?.id,
+  );
+
+  const attendanceHref = useMemo(() => {
+    if (attendanceLoading) return '/absensi';
+    if (todayAttendance?.status && ['izin', 'sakit', 'tanpa_keterangan'].includes(todayAttendance.status)) {
+      return '/absensi';
+    }
+    if (!todayAttendance?.check_in_time) return '/absensi/check-in';
+    if (!todayAttendance.check_out_time) return '/absensi/check-out';
+    return '/absensi';
+  }, [attendanceLoading, todayAttendance]);
 
   const filteredNavItems = navItems.filter(
     item => !item.roles || item.roles.includes(role)
@@ -122,11 +137,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               Menu Utama
             </p>
             {filteredNavItems.map((item) => {
+              const href = item.href === '/absensi' ? attendanceHref : item.href;
               const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={href}
                   onClick={onClose}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(

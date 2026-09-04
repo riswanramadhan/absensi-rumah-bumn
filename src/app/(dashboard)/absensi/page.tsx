@@ -33,6 +33,33 @@ export default function AbsensiPage() {
   const attendanceDisabled = !!blockReason;
 
   useEffect(() => {
+    if (
+      authLoading ||
+      loading ||
+      holidayLoading ||
+      isPimpinan ||
+      isLeaveLocked ||
+      attendanceDisabled ||
+      !hasCheckedIn ||
+      hasCheckedOut
+    ) {
+      return;
+    }
+
+    router.replace('/absensi/check-out');
+  }, [
+    attendanceDisabled,
+    authLoading,
+    hasCheckedIn,
+    hasCheckedOut,
+    holidayLoading,
+    isLeaveLocked,
+    isPimpinan,
+    loading,
+    router,
+  ]);
+
+  useEffect(() => {
     let cancelled = false;
 
     const loadHoliday = async () => {

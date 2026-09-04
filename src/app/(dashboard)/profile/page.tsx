@@ -12,6 +12,7 @@ import ProfileLoading from './loading';
 import { UserCircle, Loader2, Eye, EyeOff, Lock, AtSign, Instagram, Check, X as XIcon, KeyRound, UserPen } from 'lucide-react';
 import ProfilePictureUpload from '@/components/profile/ProfilePictureUpload';
 import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
+import { isValidIndonesianWhatsApp, normalizeIndonesianWhatsApp, toWhatsAppChatNumber } from '@/utils/phone';
 import { SuccessPopup } from '@/components/shared/SuccessPopup';
 import type { Profile } from '@/types/database';
 
@@ -55,7 +56,7 @@ export default function ProfilePage() {
     if (profile) {
       setFormData({
         full_name: profile.full_name,
-        phone: profile.phone,
+        phone: normalizeIndonesianWhatsApp(profile.phone),
         address: profile.address,
         university: profile.university,
         major: profile.major,
@@ -70,7 +71,7 @@ export default function ProfilePage() {
 
     const current = {
       full_name: normalizeText(profile.full_name),
-      phone: normalizeText(profile.phone),
+      phone: normalizeIndonesianWhatsApp(profile.phone),
       address: normalizeText(profile.address),
       university: normalizeText(profile.university),
       major: normalizeText(profile.major),
@@ -80,7 +81,7 @@ export default function ProfilePage() {
 
     const draft = {
       full_name: normalizeText(formData.full_name),
-      phone: normalizeText(formData.phone),
+      phone: normalizeIndonesianWhatsApp(formData.phone),
       address: normalizeText(formData.address),
       university: normalizeText(formData.university),
       major: normalizeText(formData.major),
@@ -137,6 +138,15 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!isValidIndonesianWhatsApp(formData.phone)) {
+      toast({
+        title: 'Nomor WhatsApp tidak valid',
+        description: 'Gunakan nomor Indonesia dengan format +628xxxxxxxxxx.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       const igUsername = (formData.instagram_username || '').replace(/^@/, '').trim();
@@ -144,7 +154,7 @@ export default function ProfilePage() {
         .from('profiles')
         .update({
           full_name: formData.full_name,
-          phone: formData.phone,
+          phone: normalizeIndonesianWhatsApp(formData.phone),
           address: formData.address,
           university: formData.university,
           major: formData.major,
@@ -311,7 +321,7 @@ export default function ProfilePage() {
             <div className="flex justify-between sm:block"><span className="text-muted-foreground">Jenis Kelamin:</span> <span>{profile.gender}</span></div>
             <div className="flex justify-between sm:block"><span className="text-muted-foreground">Tempat Lahir:</span> <span>{profile.birth_place}</span></div>
             <div className="flex justify-between sm:block"><span className="text-muted-foreground">Tanggal Lahir:</span> <span>{profile.birth_date}</span></div>
-            <div className="flex justify-between sm:block"><span className="text-muted-foreground">No. WhatsApp:</span> <span>{profile.phone}</span></div>
+            <div className="flex flex-col gap-1 sm:block"><span className="text-muted-foreground">No. WhatsApp:</span>{' '}<a href={`https://wa.me/${toWhatsAppChatNumber(profile.phone)}`} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-600 hover:underline">{normalizeIndonesianWhatsApp(profile.phone)}</a></div>
             <div className="flex justify-between sm:block"><span className="text-muted-foreground">Role:</span> <span className="capitalize">{profile.role === 'pimpinan_sistem' ? 'Pimpinan Sistem' : profile.role === 'administrator_sistem' ? 'Administrator Sistem' : 'Peserta Magang'}</span></div>
           </div>
         </CardContent>
@@ -338,8 +348,12 @@ export default function ProfilePage() {
               <div className="space-y-2">
                 <Label>No. WhatsApp</Label>
                 <Input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={formData.phone || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  onChange={(e) => setFormData(prev => ({ ...prev, phone: normalizeIndonesianWhatsApp(e.target.value) }))}
+                  placeholder="+628123456789"
                   className="min-h-[44px]"
                 />
               </div>

@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Instagram, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { capitalizeWords, capitalizeFirstLetter } from '@/utils/text-transform';
+import { isValidIndonesianWhatsApp, normalizeIndonesianWhatsApp } from '@/utils/phone';
 
 const DIVISIONS = [
   'Program Development',
@@ -53,7 +54,7 @@ export default function RegisterPage() {
     birth_place: '',
     birth_date: '',
     gender: '',
-    phone: '',
+    phone: '+62',
     address: '',
     division: '',
     position: '',
@@ -79,6 +80,8 @@ export default function RegisterPage() {
       processedValue = capitalizeWords(value);
     } else if (field === 'address') {
       processedValue = capitalizeFirstLetter(value);
+    } else if (field === 'phone') {
+      processedValue = normalizeIndonesianWhatsApp(value);
     }
     setFormData(prev => ({ ...prev, [field]: processedValue }));
   };
@@ -157,7 +160,7 @@ export default function RegisterPage() {
     if (!formData.birth_place.trim()) return 'Tempat Lahir wajib diisi';
     if (!formData.birth_date) return 'Tanggal Lahir wajib diisi';
     if (!formData.gender) return 'Jenis Kelamin wajib dipilih';
-    if (!formData.phone.trim()) return 'No WhatsApp wajib diisi';
+    if (!isValidIndonesianWhatsApp(formData.phone)) return 'No WhatsApp harus memakai nomor Indonesia yang valid, contoh +628123456789';
     if (!formData.address.trim()) return 'Alamat wajib diisi';
     if (!formData.division) return 'Divisi wajib dipilih';
     if (!formData.position) return 'Jabatan wajib dipilih';
@@ -219,7 +222,7 @@ export default function RegisterPage() {
         birth_place: formData.birth_place.trim(),
         birth_date: formData.birth_date,
         gender: formData.gender,
-        phone: formData.phone.trim(),
+        phone: normalizeIndonesianWhatsApp(formData.phone),
         address: formData.address.trim(),
         division: formData.division,
         position: formData.position.trim(),
@@ -444,7 +447,10 @@ export default function RegisterPage() {
                 <Label htmlFor="phone">No WhatsApp *</Label>
                 <Input
                   id="phone"
-                  placeholder="08xxxxxxxxxx"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+628123456789"
                   value={formData.phone}
                   onChange={(e) => updateForm('phone', e.target.value)}
                   required

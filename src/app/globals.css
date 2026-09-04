@@ -273,6 +273,18 @@ button:active, [role="button"]:active {
 
 /* Responsive table to cards on mobile */
 @media (max-width: 640px) {
+  .app-scroll-surface :where(.flex > *, .grid > *) {
+    min-width: 0;
+  }
+
+  .app-scroll-surface :where(p, h1, h2, h3, h4, h5, h6, a, span, dd, dt) {
+    overflow-wrap: anywhere;
+  }
+
+  .app-scroll-surface .text-center {
+    width: 100%;
+  }
+
   .mobile-card-table thead {
     display: none;
   }

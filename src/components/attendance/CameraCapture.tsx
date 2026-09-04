@@ -13,6 +13,7 @@ interface CameraCaptureProps {
   onCancel: () => void;
   userName?: string;
   userPosition?: string;
+  userDivision?: string;
   latitude?: number;
   longitude?: number;
   attendanceType?: CaptureType;
@@ -83,7 +84,7 @@ function drawWatermark(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  info: { userName: string; userPosition: string; latitude: number; longitude: number; captureType: CaptureType; locationName?: string },
+  info: { userName: string; userPosition: string; userDivision: string; latitude: number; longitude: number; captureType: CaptureType; locationName?: string },
 ) {
   const now = new Date();
   const dateStr = formatDate(now);
@@ -135,8 +136,8 @@ function drawWatermark(
   const padding = Math.round(20 * scale);
   const lineHeight = Math.round(36 * scale);
   ctx.font = `${fontSize}px Arial, sans-serif`;
-  const locationLines = wrapText(ctx, `[Lokasi] ${locationStr}`, Math.min(Math.round(620 * scale), width - 20) - padding * 2);
-  const lines = 5 + locationLines.length;
+  const locationLines = wrapText(ctx, locationStr, Math.min(Math.round(620 * scale), width - 20) - padding * 2);
+  const lines = 6 + locationLines.length;
   const boxHeight = lineHeight * lines + padding * 2;
   const boxWidth = Math.min(Math.round(620 * scale), width - 20);
 
@@ -174,7 +175,7 @@ function drawWatermark(
   // Time
   ctx.font = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#fbbf24';
-  ctx.fillText(`[Waktu] ${timeStr}`, tx, ty);
+  ctx.fillText(timeStr, tx, ty);
   ty += lineHeight;
 
   // Location
@@ -188,13 +189,17 @@ function drawWatermark(
   // User name
   ctx.font = `bold ${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`[Nama] ${info.userName || '-'}`, tx, ty);
+  ctx.fillText(info.userName || '-', tx, ty);
   ty += lineHeight;
 
   // User position
   ctx.font = `${fontSize}px Arial, sans-serif`;
   ctx.fillStyle = '#d1d5db';
-  ctx.fillText(`- ${info.userPosition || '-'}`, tx, ty);
+  ctx.fillText(info.userPosition || '-', tx, ty);
+  ty += lineHeight;
+
+  // User division
+  ctx.fillText(info.userDivision || '-', tx, ty);
   ty += lineHeight;
 
   // Brand
@@ -233,6 +238,7 @@ export function CameraCapture({
   onCancel,
   userName = '',
   userPosition = '',
+  userDivision = '',
   latitude = 0,
   longitude = 0,
   attendanceType = 'check-in',
@@ -417,8 +423,20 @@ export function CameraCapture({
     // Ensure video is ready
     if (video.videoWidth === 0 || video.videoHeight === 0) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const isMobileViewport = window.matchMedia('(max-width: 639px)').matches;
+    const sourceAspect = video.videoWidth / video.videoHeight;
+    const portraitAspect = 3 / 4;
+    const usePortraitCrop = isMobileViewport && sourceAspect > portraitAspect;
+    const sourceWidth = usePortraitCrop
+      ? Math.round(video.videoHeight * portraitAspect)
+      : video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    const sourceX = usePortraitCrop
+      ? Math.round((video.videoWidth - sourceWidth) / 2)
+      : 0;
+
+    canvas.width = sourceWidth;
+    canvas.height = sourceHeight;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -429,13 +447,14 @@ export function CameraCapture({
       ctx.scale(-1, 1);
     }
 
-    ctx.drawImage(video, 0, 0);
+    ctx.drawImage(video, sourceX, 0, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     // Draw watermark onto the canvas
     drawWatermark(ctx, canvas.width, canvas.height, {
       userName,
       userPosition,
+      userDivision,
       latitude,
       longitude,
       locationName: locationName ?? undefined,
@@ -455,7 +474,7 @@ export function CameraCapture({
       'image/jpeg',
       0.9,
     );
-  }, [attendanceType, facingMode, latitude, locationName, longitude, stopCameraStream, userName, userPosition]);
+  }, [attendanceType, facingMode, latitude, locationName, longitude, stopCameraStream, userDivision, userName, userPosition]);
 
   const retake = useCallback(async () => {
     setCapturedImage(null);
@@ -475,7 +494,7 @@ export function CameraCapture({
   }, [onCancel, stopCameraStream]);
 
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex w-full flex-col items-center gap-5">
       {error && (
         <div className="w-full rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-5 text-red-700" role="alert">
           {error}
@@ -488,7 +507,7 @@ export function CameraCapture({
             <span className="absolute inset-2 rounded-full bg-gradient-to-b from-white/25 to-transparent" aria-hidden="true" />
             <Camera className="relative h-10 w-10" aria-hidden="true" />
           </div>
-          <p className="max-w-sm text-center text-sm leading-6 text-slate-500">
+          <p className="w-full max-w-sm text-center text-sm leading-6 text-slate-500">
             Klik tombol di bawah untuk membuka kamera dan mengambil {previewActionLabel}
           </p>
           <p className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-500">
@@ -519,7 +538,7 @@ export function CameraCapture({
               autoPlay
               playsInline
               muted
-              className="block h-full w-full object-contain"
+              className="block h-full w-full object-cover sm:object-contain"
               style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
             />
             <div
@@ -543,10 +562,11 @@ export function CameraCapture({
             </div>
             <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] select-none rounded-2xl border border-white/10 bg-black/65 px-3.5 py-3 text-[10px] leading-relaxed text-white shadow-lg backdrop-blur-md sm:max-w-[82%] sm:px-5 sm:py-4 sm:text-sm">
               <p className="text-xs font-bold sm:text-base">{formatDate(currentTime)}</p>
-              <p className="font-bold text-yellow-300">[Waktu] {formatTime(currentTime)}</p>
-              <p className="line-clamp-2 text-slate-200">[Lokasi] {locationName || 'Mencari nama lokasi terdekat...'}</p>
-              <p className="font-bold text-white">[Nama] {userName || '-'}</p>
-              <p className="text-slate-200">- {userPosition || '-'}</p>
+              <p className="font-bold text-yellow-300">{formatTime(currentTime)}</p>
+              <p className="line-clamp-2 text-slate-200">{locationName || 'Mencari nama lokasi terdekat...'}</p>
+              <p className="font-bold text-white">{userName || '-'}</p>
+              <p className="text-slate-200">{userPosition || '-'}</p>
+              <p className="text-slate-200">{userDivision || '-'}</p>
               <p className="font-bold text-emerald-400">Rumah BUMN Makassar</p>
             </div>
           </div>
@@ -568,9 +588,9 @@ export function CameraCapture({
 
       {capturedImage && (
         <div className="w-full max-w-4xl">
-          <div className="overflow-hidden rounded-[24px] bg-black shadow-[0_22px_55px_rgba(15,23,42,0.22)]">
+          <div className="aspect-[3/4] overflow-hidden rounded-[24px] bg-black shadow-[0_22px_55px_rgba(15,23,42,0.22)] sm:aspect-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capturedImage} alt="Hasil foto absensi" className="max-h-[72dvh] h-auto w-full object-contain bg-black" />
+            <img src={capturedImage} alt="Hasil foto absensi" className="h-full w-full object-cover bg-black sm:max-h-[72dvh] sm:h-auto sm:object-contain" />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Button className="h-12 rounded-2xl" variant="outline" onClick={retake}>

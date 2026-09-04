@@ -134,7 +134,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
 
   if (step === 'location' && (attendanceLoading || holidayLoading)) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         {pageHeader}
         <Card>
           <CardContent className="flex min-h-56 flex-col items-center justify-center gap-3 py-10">
@@ -148,14 +148,14 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
 
   if (step === 'location' && guardReason) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         {pageHeader}
         <Card className="border-amber-100 bg-gradient-to-b from-white to-amber-50/70">
           <CardContent className="flex flex-col items-center gap-4 py-10 text-center sm:py-12">
             <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-amber-100 text-amber-700">
               <ClockIcon className="h-8 w-8" aria-hidden="true" />
             </div>
-            <div className="max-w-md">
+            <div className="w-full max-w-md">
               <h2 className="text-lg font-bold text-slate-900">Absensi tidak tersedia</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">{guardReason}</p>
             </div>
@@ -266,7 +266,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       {pageHeader}
 
       <ol className="mb-5 grid grid-cols-3 gap-2" aria-label="Tahapan absensi">
@@ -308,6 +308,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
               onCancel={handleCameraCancel}
               userName={profile?.full_name || ''}
               userPosition={profile?.position || ''}
+              userDivision={profile?.division || ''}
               latitude={latitude}
               longitude={longitude}
               attendanceType={type}
@@ -322,7 +323,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
             <div className="rounded-[24px] bg-blue-50 p-5 shadow-inner">
               <LoadingSpinner size={46} />
             </div>
-            <div className="text-center">
+            <div className="w-full text-center">
               <p className="font-bold text-slate-900">Memproses Absensi...</p>
               <p className="mt-1 text-sm text-slate-500">
                 Mengupload foto dan menyimpan data absensi
@@ -338,7 +339,7 @@ export function AttendanceButton({ type }: AttendanceButtonProps) {
             <div className="rounded-full bg-green-100 p-4 shadow-[0_14px_35px_rgba(34,197,94,0.2)]">
               <CheckCircle2 className="h-12 w-12 text-green-500" />
             </div>
-            <div className="text-center">
+            <div className="w-full text-center">
               <h3 className="text-xl font-bold text-green-700">{title} Berhasil!</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Data absensi Anda telah dicatat dengan sukses

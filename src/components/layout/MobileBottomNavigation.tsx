@@ -119,9 +119,12 @@ export function MobileBottomNavigation({
   const primaryAriaLabel = isPimpinan ? 'Buka approval izin' : attendanceLabel;
   const PrimaryIcon = isPimpinan ? ShieldCheck : Camera;
 
+  const primaryPending = !isPimpinan && attendanceLoading;
+
   const handlePrimaryClick = useCallback(() => {
+    if (primaryPending) return;
     router.push(primaryHref);
-  }, [primaryHref, router]);
+  }, [primaryHref, primaryPending, router]);
 
   const handleMenuClick = useCallback(() => {
     if (typeof onMenuClick === 'function') {
@@ -162,11 +165,13 @@ export function MobileBottomNavigation({
           <button
             type="button"
             onClick={handlePrimaryClick}
+            disabled={primaryPending}
             aria-label={primaryAriaLabel}
             aria-current={primaryActive ? 'page' : undefined}
             className={cn(
               'attendance-orb__button group absolute -top-10 isolate flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 text-white shadow-[0_17px_34px_-10px_rgba(37,99,235,0.8),inset_0_2px_2px_rgba(255,255,255,0.55),inset_0_-8px_16px_rgba(30,64,175,0.38)] ring-1 ring-blue-950/10 transition-[transform,filter,box-shadow] duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300/70',
               primaryActive && 'attendance-orb__button--active ring-4 ring-blue-200/80',
+              primaryPending && 'cursor-wait opacity-70',
             )}
           >
             <span

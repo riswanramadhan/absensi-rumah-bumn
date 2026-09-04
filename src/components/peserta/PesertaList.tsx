@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Search, MapPin, GraduationCap, Building2, Instagram, Briefcase, Crown, Shield, Phone } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { normalizeIndonesianWhatsApp, toWhatsAppChatNumber } from '@/utils/phone';
 
 export default function PesertaList() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -242,10 +243,19 @@ function ProfileCard({ profile, onSelect }: { profile: Profile; onSelect: () => 
             </Badge>
           )}
           {profile.phone && (
-            <Badge variant="outline" className="text-xs font-normal">
-              <Phone className="mr-1 h-3 w-3" />
-              {profile.phone}
-            </Badge>
+            <a
+              href={`https://wa.me/${toWhatsAppChatNumber(profile.phone)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => event.stopPropagation()}
+              className="inline-flex max-w-full"
+              aria-label={`Chat WhatsApp ${profile.full_name}`}
+            >
+              <Badge variant="outline" className="max-w-full text-xs font-normal text-emerald-700 hover:bg-emerald-50">
+                <Phone className="mr-1 h-3 w-3 shrink-0" />
+                <span className="truncate">{normalizeIndonesianWhatsApp(profile.phone)}</span>
+              </Badge>
+            </a>
           )}
         </div>
       </CardContent>
@@ -342,12 +352,12 @@ function ProfileDetail({ profile }: { profile: Profile }) {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">WhatsApp</p>
                   <a
-                    href={`https://wa.me/${profile.phone.replace(/\D/g, '')}`}
+                    href={`https://wa.me/${toWhatsAppChatNumber(profile.phone)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-medium text-blue-600 hover:underline"
                   >
-                    {profile.phone}
+                    {normalizeIndonesianWhatsApp(profile.phone)}
                   </a>
                 </div>
               </div>
