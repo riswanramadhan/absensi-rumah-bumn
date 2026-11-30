@@ -46,7 +46,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoaded, setProfileLoaded] = useState(false);
-  const initRef = useRef(false);
   const profileRequestRef = useRef(0);
 
   const supabase = useMemo(() => createClient(), []);
@@ -110,10 +109,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
-    // Prevent double initialization in strict mode
-    if (initRef.current) return;
-    initRef.current = true;
-
+    // No "already initialised" ref guard: under React StrictMode (dev) the
+    // effect runs, is cleaned up (mounted = false, subscription removed) and
+    // runs again. A ref guard would skip the second run, leaving no auth
+    // subscription and discarding the first getSession result. Production runs
+    // this once because supabase and fetchProfile are stable.
     let mounted = true;
 
     const getUser = async () => {
