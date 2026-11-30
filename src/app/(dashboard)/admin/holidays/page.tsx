@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { CalendarDays, CalendarRange, Info, Loader2, Sparkles, Trash2 } from 'lucide-react';
-import { formatDateTable, getMonthName } from '@/utils/date-formatter';
+import { formatDateTable, getMonthDateRange, getMonthName, getTodayDateString } from '@/utils/date-formatter';
 
 interface HolidayItem {
   id: string;
@@ -28,12 +28,6 @@ const HOLIDAY_TYPES = [
   { value: 'Kegiatan Khusus', description: 'Dipakai untuk event, pelatihan, atau aktivitas non-rutin.' },
   { value: 'Lainnya', description: 'Jika tidak ada kategori yang cocok, isi detail manual.' },
 ];
-
-function getMonthRange(year: number, month: number): { start: string; end: string } {
-  const start = new Date(year, month, 1).toISOString().split('T')[0];
-  const end = new Date(year, month + 1, 0).toISOString().split('T')[0];
-  return { start, end };
-}
 
 function getDayLabel(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long' });
@@ -74,11 +68,11 @@ export default function HolidaysAdminPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [formDate, setFormDate] = useState(currentDate.toISOString().split('T')[0]);
+  const [formDate, setFormDate] = useState(() => getTodayDateString());
   const [formType, setFormType] = useState(HOLIDAY_TYPES[0].value);
   const [formNote, setFormNote] = useState('');
 
-  const monthRange = useMemo(() => getMonthRange(selectedYear, selectedMonth), [selectedMonth, selectedYear]);
+  const monthRange = useMemo(() => getMonthDateRange(selectedYear, selectedMonth), [selectedMonth, selectedYear]);
 
   useEffect(() => {
     const fetchHolidays = async () => {
@@ -98,9 +92,9 @@ export default function HolidaysAdminPage() {
   }, [monthRange.end, monthRange.start]);
 
   const upcomingHoliday = useMemo(() => {
-    const today = currentDate.toISOString().split('T')[0];
+    const today = getTodayDateString();
     return holidays.find((holiday) => holiday.date >= today) || null;
-  }, [currentDate, holidays]);
+  }, [holidays]);
 
   const summary = useMemo(() => {
     const groupedTypes = holidays.reduce<Record<string, number>>((accumulator, holiday) => {

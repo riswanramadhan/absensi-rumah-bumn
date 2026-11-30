@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { getWitaDateString } from '@/utils/attendance-rules';
+import { getWitaDateString, getWitaNow } from '@/utils/attendance-rules';
 
 /**
  * Format date to Indonesian locale string
@@ -54,6 +54,31 @@ export function formatTimeShort(date: Date | string | null): string {
  */
 export function getTodayDateString(): string {
   return getWitaDateString();
+}
+
+/**
+ * Get the current year and month (0-11) in WITA (UTC+8)
+ */
+export function getWitaYearMonth(baseDate = new Date()): { year: number; month: number } {
+  const wita = getWitaNow(baseDate);
+  return { year: wita.getUTCFullYear(), month: wita.getUTCMonth() };
+}
+
+/**
+ * Get the first and last day of a month as YYYY-MM-DD strings.
+ * `month` is 0-11 (same as Date#getMonth). Built from the numbers directly,
+ * so the result does not depend on the browser timezone.
+ */
+export function getMonthDateRange(year: number, month: number): { start: string; end: string } {
+  const normalized = new Date(Date.UTC(year, month, 1));
+  const y = normalized.getUTCFullYear();
+  const m = normalized.getUTCMonth();
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const mm = String(m + 1).padStart(2, '0');
+  return {
+    start: `${y}-${mm}-01`,
+    end: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+  };
 }
 
 /**
