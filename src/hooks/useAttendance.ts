@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { getTodayDateString } from '@/utils/date-formatter';
+import { getMonthDateRange, getTodayDateString, getWitaYearMonth } from '@/utils/date-formatter';
 import type { Attendance, AttendanceStats } from '@/types/database';
 
 // Selective columns for attendance queries (avoid SELECT *)
@@ -21,7 +21,6 @@ export function useAttendance(userId?: string) {
   });
   const [loading, setLoading] = useState(true);
   const supabase = useMemo(() => createClient(), []);
-  const initDoneRef = useRef(false);
 
   // Fetch today's attendance for the user
   const fetchTodayAttendance = useCallback(async () => {
@@ -47,11 +46,11 @@ export function useAttendance(userId?: string) {
     if (!userId) return;
     setLoading(true);
     try {
-      const now = new Date();
-      const y = year ?? now.getFullYear();
-      const m = month ?? now.getMonth();
-      const startDate = new Date(y, m, 1).toISOString().split('T')[0];
-      const endDate = new Date(y, m + 1, 0).toISOString().split('T')[0];
+      const current = getWitaYearMonth();
+      const { start: startDate, end: endDate } = getMonthDateRange(
+        year ?? current.year,
+        month ?? current.month,
+      );
 
       const { data } = await supabase
         .from('attendances')
@@ -146,16 +145,17 @@ export function useAttendance(userId?: string) {
     };
   }, [userId, supabase]);
 
-  // Single init effect - fetch today's attendance once when userId is available
-  // Real-time subscription handles subsequent updates (no polling needed)
+  // Init effect - fetch today's attendance once per userId.
+  // Real-time subscription handles subsequent updates (no polling needed).
+  // No "already initialised" ref here: under React StrictMode (dev) the effect
+  // runs, is cleaned up (cancelled = true) and runs again, so a ref guard would
+  // skip the second run and the first run's result would be discarded. The
+  // cancelled flag alone is enough; production runs this once per userId.
   useEffect(() => {
     if (!userId) {
       setLoading(false);
       return;
     }
-
-    if (initDoneRef.current) return;
-    initDoneRef.current = true;
 
     let cancelled = false;
     setLoading(true);
